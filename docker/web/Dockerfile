@@ -4,7 +4,7 @@
 # chain's buildkitd runs --oci-worker-snapshotter=native, which copies rather than overlays, so
 # the base size is paid again on every layer of this stage — and the resident footprint competes
 # for the shared 14 GiB GC ceiling with the nine Go image builds (ocidex-5343).
-FROM --platform=$BUILDPLATFORM ghcr.io/pfenerty/apko-cicd/nodejs:24@sha256:f55de5b84e8cd72d5d1b8df9e345d50a603b042eccedcb81a394a90567ac5637 AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/pfenerty/apko-cicd/nodejs:24@sha256:f7895307865d9aefc95f5e69cb26432d7292304b94172f207627a851231f4004 AS build
 
 # The apko image runs as uid 1001 (base/apko.yaml `run-as: nonroot`) with no HOME in its env, so
 # npm would resolve its cache dir somewhere the mount below does not cover — the same trap the Go
@@ -27,7 +27,7 @@ RUN npm run build
 # Static assets only — no reverse proxy. /api and /auth are routed to the API by
 # the Gateway HTTPRoute in k8s, and by web/nginx.compose.conf under compose.
 # Runs as UID 65532, hence 8080 rather than 80.
-FROM cgr.dev/chainguard/nginx@sha256:7e12e9b01337d6f0039a0dbf41d97e3abf26fe62c0c9e94c9969bad2398b0973
+FROM cgr.dev/chainguard/nginx@sha256:d239032a6d1b60f24b60dc3366fcd4130e27b1a8f6c0c112c234b88db09755b9
 
 COPY web/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist /srv
