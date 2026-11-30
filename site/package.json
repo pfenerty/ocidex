@@ -11,10 +11,10 @@
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "0.43.1",
+    "@astrojs/starlight": "0.43.2",
     "astro": "7.4.13",
     "sharp": "0.35.5",
-    "starlight-links-validator": "0.27.0",
+    "starlight-links-validator": "0.27.1",
     "starlight-openapi": "0.27.1"
   },
   "devDependencies": {
