@@ -2,7 +2,7 @@
 # any client_id and vouches for whoever the sign-in picker names, so it is never published:
 # docker-compose.demo.yml builds it locally, and no CI task builds this file. It lives apart
 # from docker/Dockerfile so it cannot be mistaken for, or tested as, a shipped image.
-FROM --platform=$BUILDPLATFORM ghcr.io/pfenerty/apko-cicd/golang:1.27@sha256:15b3f4eff1c48c0f2cb360ccd9a877d1a392eafa3432ec63cc638e50f7fd0b17 AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/pfenerty/apko-cicd/golang:1.27@sha256:781fa270033f5ab11ce75bef1424f4c4315283b53b7fd847ea2aa3b2b9b028c9 AS build
 USER root
 ENV GOPATH=/go \
     GOMODCACHE=/go/pkg/mod \
