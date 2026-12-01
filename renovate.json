@@ -41,7 +41,7 @@
     {
       "description": "Pin the npm that Renovate uses to update lockfiles to the major the repo uses. Unconstrained, Renovate installs the newest npm, and npm 12 refuses to fetch bundled-dependency tarballs (EALLOWREMOTE on @tailwindcss/oxide-wasm32-wasi, #264), so every web/ lockfile update failed. Raise this with the local and CI npm.",
       "matchManagers": ["npm"],
-      "constraints": { "npm": "^11" }
+      "constraints": { "npm": "^12.0.0" }
     },
     {
       "description": "Digest-pin runtime and build images so every build is reproducible and Renovate owns the rebase. Deliberately excludes the .tekton/ CI images: ghcr.io/pfenerty/apko-cicd/base:stable is a moving tag used 100+ times, so pinning it would force a Renovate PR plus a `make tekton-synth` on every upstream base rebuild.",
