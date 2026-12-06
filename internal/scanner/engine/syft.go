@@ -20,6 +20,7 @@ import (
 	"github.com/anchore/syft/syft/format/cyclonedxjson"
 	syftpkg "github.com/anchore/syft/syft/pkg"
 	"github.com/anchore/syft/syft/sbom"
+	"github.com/anchore/syft/syft/source"
 
 	// Registers the "sqlite" driver Syft's RPM DB cataloger opens. glebarez/go-sqlite, not
 	// modernc.org/sqlite: grype's database layer links glebarez, and both register the
@@ -139,6 +140,8 @@ func (s *SyftScanner) Scan(ctx context.Context, req scanner.ScanRequest) (scanne
 		return scanner.Result{}, fmt.Errorf("creating SBOM for %s: %w", ref, err)
 	}
 
+	cov := s.measureJavaScript(src, result, ref)
+
 	finds := s.attestations.find(ctx, req)
 	s.recordAttestationErrors(ctx, ref, finds.Errors)
 	if len(finds.SBOMs) > 0 {
@@ -156,13 +159,17 @@ func (s *SyftScanner) Scan(ctx context.Context, req scanner.ScanRequest) (scanne
 	}
 
 	doc := buf.Bytes()
-	if len(finds.Errors) > 0 {
-		props := make([]cdx.Property, 0, len(finds.Errors))
-		for _, e := range finds.Errors {
-			props = append(props, cdx.Property{Name: propAttestationError, Value: e.String()})
-		}
+	props := make([]cdx.Property, 0, len(finds.Errors)+1)
+	for _, e := range finds.Errors {
+		props = append(props, cdx.Property{Name: propAttestationError, Value: e.String()})
+	}
+	// M6 is judged on the final package set, so it must stay after any merge.
+	if v := unidentifiedJSProperty(cov, result.Artifacts.Packages); v != "" {
+		props = append(props, cdx.Property{Name: propUnidentifiedJS, Value: v})
+	}
+	if len(props) > 0 {
 		if doc, err = addDocumentProperties(doc, props); err != nil {
-			return scanner.Result{}, fmt.Errorf("recording attestation errors for %s: %w", ref, err)
+			return scanner.Result{}, fmt.Errorf("adding SBOM properties for %s: %w", ref, err)
 		}
 	}
 
@@ -171,6 +178,21 @@ func (s *SyftScanner) Scan(ctx context.Context, req scanner.ScanRequest) (scanne
 		return scanner.Result{}, fmt.Errorf("collecting go symbols for %s: %w", ref, err)
 	}
 	return scanner.Result{SBOM: doc, GoSymbols: syms}, nil
+}
+
+// measureJavaScript runs the M6 file walk over the image's squashed
+// filesystem (ADR-0059). Failures are logged and leave the flag unset.
+func (s *SyftScanner) measureJavaScript(src source.Source, result *sbom.SBOM, ref string) jsCoverage {
+	resolver, err := src.FileResolver(source.SquashedScope)
+	if err != nil {
+		s.logger.Warn("javascript coverage skipped", "ref", ref, "error", err)
+		return jsCoverage{}
+	}
+	cov, err := unidentifiedJavaScript(resolver, result.Artifacts.Packages)
+	if err != nil {
+		s.logger.Warn("javascript coverage skipped", "ref", ref, "error", err)
+	}
+	return cov
 }
 
 // propAttestationError is the SBOM property recording an attestation the scan
