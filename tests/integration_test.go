@@ -136,7 +136,7 @@ func newContainerTestDB(t *testing.T) (string, func()) {
 	ctx := t.Context()
 
 	pgContainer, err := postgres.Run(ctx,
-		"postgres:18-alpine",
+		"postgres:19.0-alpine",
 		postgres.WithDatabase("ocidex_test"),
 		postgres.WithUsername("test"),
 		postgres.WithPassword("test"),
