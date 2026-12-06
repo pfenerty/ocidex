@@ -7,6 +7,7 @@ require (
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/anchore/clio v0.1.2
 	github.com/anchore/grype v0.122.1
+	github.com/anchore/packageurl-go v0.2.0
 	github.com/anchore/stereoscope v0.4.2
 	github.com/anchore/syft v1.57.2
 	github.com/caarlos0/env/v11 v11.4.2
@@ -107,7 +108,6 @@ require (
 	github.com/anchore/go-struct-converter v0.2.0-rc2 // indirect
 	github.com/anchore/go-sync v0.1.2 // indirect
 	github.com/anchore/go-version v1.2.2-0.20210903204242-51efa5b487c4 // indirect
-	github.com/anchore/packageurl-go v0.2.0 // indirect
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/apparentlymart/go-textseg/v15 v15.0.0 // indirect
 	github.com/apparentlymart/go-textseg/v17 v17.0.1 // indirect

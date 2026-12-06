@@ -280,7 +280,7 @@ func TestAddDocumentProperties(t *testing.T) {
 	is := is.New(t)
 	in := []byte(`{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"metadata":{"properties":[{"name":"a","value":"1"}]},"components":[{"type":"library","name":"x"}]}`)
 
-	out, err := addDocumentProperties(in, []cdx.Property{{Name: propAttestationError, Value: "fetch: referrer: boom"}})
+	out, err := addProperties(in, []cdx.Property{{Name: propAttestationError, Value: "fetch: referrer: boom"}}, nil)
 	is.NoErr(err)
 
 	var bom cdx.BOM
