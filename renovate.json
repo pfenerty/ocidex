@@ -59,11 +59,6 @@
       "enabled": false
     },
     {
-      "description": "Chainguard publishes only :latest on the free tier, so the digest IS the version — and a new digest is usually the CVE fix we picked this image for. Skip the global 3-day hold.",
-      "matchPackageNames": ["cgr.dev/chainguard/nginx"],
-      "minimumReleaseAge": "0"
-    },
-    {
       "description": "Group all Go module updates into one PR",
       "matchManagers": ["gomod"],
       "groupName": "Go dependencies"
@@ -112,10 +107,17 @@
       "groupName": "docs site dependencies"
     },
     {
-      "description": "Container images are grouped by what they affect, one branch each, so a bump to one concern can't block or ride along with another (#232). Each rule names its files explicitly so the groups don't depend on rule order. App images: the builder and runtime bases of the images this repo ships. Chainguard nginx was otherwise its own PR every day.",
+      "description": "Container images are grouped by what they affect, one branch each, so a bump to one concern can't block or ride along with another (#232). Each rule names its files explicitly so the groups don't depend on rule order. App images: the builder and runtime bases of the images this repo ships, except Chainguard nginx (next rule).",
       "matchManagers": ["dockerfile"],
       "matchFileNames": ["docker/Dockerfile", "docker/web/Dockerfile"],
       "groupName": "app images"
+    },
+    {
+      "description": "Chainguard nginx (the web image's runtime base) on its own daily branch, outside the weekly batch. The free tier publishes only :latest, so the digest IS the version, and a new digest is usually the CVE fix this image was picked for. vulnerabilityAlerts can't help here: OSV covers npm/Go manifests, not the apk packages inside a base image, so a fixed openssl only arrives via a digest bump, and the weekly schedule left it up to 7 days stale. Days 0-5 so the hourly CronJob still lands it before the work day; costs at most one push pipeline a day. Skips the global 3-day hold for the same reason. Must come after the app images rule to override its groupName.",
+      "matchPackageNames": ["cgr.dev/chainguard/nginx"],
+      "groupName": "nginx",
+      "schedule": ["* 0-5 * * *"],
+      "minimumReleaseAge": "0"
     },
     {
       "description": "Chart images: third-party images the Helm charts deploy (e.g. NATS). The docs site's generated Helm reference (site/src/content/docs/reference/helm-values.md) prints each image tag and digest, so a bump has to regenerate it, or codegen-check's docs-reference-check fails (#262). Needs `make docs-generate` in RENOVATE_ALLOWED_COMMANDS on the renovate-ocidex cronjob in homelab.",
