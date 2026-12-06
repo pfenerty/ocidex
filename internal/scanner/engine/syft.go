@@ -26,7 +26,11 @@ import (
 	// name "sqlite", so a binary linking the two panics at init (ADR-049).
 	_ "github.com/glebarez/go-sqlite"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
+
 	"github.com/pfenerty/ocidex/internal/gosymbols"
+	"github.com/pfenerty/ocidex/internal/metrics"
 	"github.com/pfenerty/ocidex/internal/netguard"
 	"github.com/pfenerty/ocidex/internal/oci"
 	"github.com/pfenerty/ocidex/internal/scanner"
@@ -56,8 +60,10 @@ func GuardDefaultTransport(p netguard.Policy) {
 // SyftScanner runs syft against an OCI registry to produce CycloneDX JSON SBOMs.
 // It is stateless; registry address and insecure flag are provided per-request.
 type SyftScanner struct {
-	logger  *slog.Logger
-	symbols cataloging.SymbolScope
+	logger       *slog.Logger
+	symbols      cataloging.SymbolScope
+	attestations attestationFinder
+	attErrors    metric.Int64Counter
 }
 
 // NewSyftScanner creates a stateless SyftScanner. symbolScope selects which Go
@@ -69,7 +75,32 @@ func NewSyftScanner(logger *slog.Logger, symbolScope string) *SyftScanner {
 	if scope == "" {
 		scope = cataloging.SymbolScopeNone
 	}
-	return &SyftScanner{logger: logger, symbols: scope}
+	return &SyftScanner{
+		logger:       logger,
+		symbols:      scope,
+		attestations: attestationFinder{maxBytes: DefaultAttestationMaxBytes},
+	}
+}
+
+// WithAttestationMaxBytes caps one SBOM attestation document read from the
+// registry (ADR-0059 M7). Values <= 0 are ignored.
+func (s *SyftScanner) WithAttestationMaxBytes(n int64) *SyftScanner {
+	if n > 0 {
+		s.attestations.maxBytes = n
+	}
+	return s
+}
+
+// WithMetrics counts attestation failures on mp as
+// ocidex.scan.attestation.errors{reason} (ADR-0059 M7).
+func (s *SyftScanner) WithMetrics(mp metric.MeterProvider) *SyftScanner {
+	c, err := metrics.Meter(mp).Int64Counter("ocidex.scan.attestation.errors",
+		metric.WithDescription("SBOM attestations a scan could not use, by reason (ADR-0059)."),
+		metric.WithUnit("{attestation}"))
+	if err == nil {
+		s.attErrors = c
+	}
+	return s
 }
 
 // Scan runs syft against the image identified by req and returns the CycloneDX
@@ -108,6 +139,12 @@ func (s *SyftScanner) Scan(ctx context.Context, req scanner.ScanRequest) (scanne
 		return scanner.Result{}, fmt.Errorf("creating SBOM for %s: %w", ref, err)
 	}
 
+	finds := s.attestations.find(ctx, req)
+	s.recordAttestationErrors(ctx, ref, finds.Errors)
+	if len(finds.SBOMs) > 0 {
+		s.logger.Info("attestation SBOMs found", "ref", ref, "count", len(finds.SBOMs))
+	}
+
 	encoder, err := cyclonedxjson.NewFormatEncoderWithConfig(cyclonedxjson.DefaultEncoderConfig())
 	if err != nil {
 		return scanner.Result{}, fmt.Errorf("creating encoder: %w", err)
@@ -118,11 +155,58 @@ func (s *SyftScanner) Scan(ctx context.Context, req scanner.ScanRequest) (scanne
 		return scanner.Result{}, fmt.Errorf("encoding SBOM for %s: %w", ref, err)
 	}
 
-	syms, err := goSymbolsByBOMRef(buf.Bytes(), result)
+	doc := buf.Bytes()
+	if len(finds.Errors) > 0 {
+		props := make([]cdx.Property, 0, len(finds.Errors))
+		for _, e := range finds.Errors {
+			props = append(props, cdx.Property{Name: propAttestationError, Value: e.String()})
+		}
+		if doc, err = addDocumentProperties(doc, props); err != nil {
+			return scanner.Result{}, fmt.Errorf("recording attestation errors for %s: %w", ref, err)
+		}
+	}
+
+	syms, err := goSymbolsByBOMRef(doc, result)
 	if err != nil {
 		return scanner.Result{}, fmt.Errorf("collecting go symbols for %s: %w", ref, err)
 	}
-	return scanner.Result{SBOM: buf.Bytes(), GoSymbols: syms}, nil
+	return scanner.Result{SBOM: doc, GoSymbols: syms}, nil
+}
+
+// propAttestationError is the SBOM property recording an attestation the scan
+// could not use (ADR-0059 M7), one property per failure.
+const propAttestationError = "ocidex:attestation:error"
+
+// recordAttestationErrors logs and counts attestation failures. They never
+// fail the scan.
+func (s *SyftScanner) recordAttestationErrors(ctx context.Context, ref string, errs []attestationError) {
+	for _, e := range errs {
+		s.logger.Warn("attestation skipped", "ref", ref, "reason", e.Reason, "source", e.Source, "digest", e.Digest, "error", e.Err)
+		if s.attErrors != nil {
+			s.attErrors.Add(ctx, 1, metric.WithAttributes(attribute.String("reason", e.Reason)))
+		}
+	}
+}
+
+// addDocumentProperties appends props to the CycloneDX document's
+// metadata.properties, keeping its spec version.
+func addDocumentProperties(doc []byte, props []cdx.Property) ([]byte, error) {
+	var bom cdx.BOM
+	if err := cdx.NewBOMDecoder(bytes.NewReader(doc), cdx.BOMFileFormatJSON).Decode(&bom); err != nil {
+		return nil, fmt.Errorf("decoding SBOM: %w", err)
+	}
+	if bom.Metadata == nil {
+		bom.Metadata = &cdx.Metadata{}
+	}
+	if bom.Metadata.Properties == nil {
+		bom.Metadata.Properties = &[]cdx.Property{}
+	}
+	*bom.Metadata.Properties = append(*bom.Metadata.Properties, props...)
+	var out bytes.Buffer
+	if err := cdx.NewBOMEncoder(&out, cdx.BOMFileFormatJSON).EncodeVersion(&bom, bom.SpecVersion); err != nil {
+		return nil, fmt.Errorf("encoding SBOM: %w", err)
+	}
+	return out.Bytes(), nil
 }
 
 // goSymbolsByBOMRef collects the function symbols syft captured for Go binary

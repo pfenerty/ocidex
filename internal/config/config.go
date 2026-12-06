@@ -181,6 +181,11 @@ type Config struct {
 	// advisories, not just the standard library's.
 	ScannerGoSymbols string `env:"SCANNER_GO_SYMBOLS" envDefault:"all"`
 
+	// ScannerAttestationMaxBytes caps one SBOM attestation document the scanner
+	// reads from the registry to merge into a scan (ADR-0059 M7). Attestations
+	// are registry-controlled and read whole into memory.
+	ScannerAttestationMaxBytes int64 `env:"SCANNER_ATTESTATION_MAX_BYTES" envDefault:"67108864"`
+
 	// Enrichment worker outbox-pattern settings (mirrors the scanner equivalents).
 	EnrichmentMaxConcurrency int           `env:"ENRICHMENT_MAX_CONCURRENCY"  envDefault:"10"`
 	EnrichmentPollInterval   time.Duration `env:"ENRICHMENT_POLL_INTERVAL"    envDefault:"30s"`
