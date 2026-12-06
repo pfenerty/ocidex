@@ -1,8 +1,27 @@
 import { defineConfig } from "vite";
 import solidPlugin from "vite-plugin-solid";
 import tailwindcss from "@tailwindcss/vite";
+import fs from "fs";
 import path from "path";
-import license from "rollup-plugin-license";
+import license, { type Dependency } from "rollup-plugin-license";
+
+// One minimal package.json per bundled npm package, copied into the web image under
+// /usr/share/ocidex-web/node_modules. The bundle has no node_modules of its own, so
+// without these an image scan (syft's javascript-package-cataloger) finds only the apk
+// packages and every bundled dependency is invisible to SBOMs and vulnerability matching.
+const bundledManifestDir = path.resolve(import.meta.dirname, "build/bundled/node_modules");
+
+function writeBundledManifests(deps: Dependency[]): void {
+  fs.rmSync(bundledManifestDir, { recursive: true, force: true });
+  for (const d of deps) {
+    if (!d.name || !d.version) continue;
+    // name@version keeps two versions of one package apart (multipleVersions below).
+    const dir = path.join(bundledManifestDir, `${d.name}@${d.version}`);
+    fs.mkdirSync(dir, { recursive: true });
+    const manifest = { name: d.name, version: d.version, license: d.license ?? undefined };
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest, null, 2) + "\n");
+  }
+}
 
 export default defineConfig({
   plugins: [
@@ -13,7 +32,11 @@ export default defineConfig({
     // A bundled package with no license fails the build.
     license({
       thirdParty: {
-        output: path.resolve(import.meta.dirname, "dist/third-party-licenses.txt"),
+        output: [
+          path.resolve(import.meta.dirname, "dist/third-party-licenses.txt"),
+          writeBundledManifests,
+        ],
+        multipleVersions: true,
         allow: { test: () => true, failOnUnlicensed: true },
       },
     }),

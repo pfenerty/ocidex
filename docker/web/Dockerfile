@@ -35,5 +35,8 @@ COPY --from=build /app/dist /srv
 # (web/vite.config.ts) and also served at /third-party-licenses.txt (ocidex-9rqq).
 COPY --from=build /app/dist/third-party-licenses.txt /licenses/THIRD_PARTY_NOTICES
 COPY LICENSE /licenses/LICENSE
+# One package.json per bundled npm package (web/vite.config.ts), so an image scan
+# catalogs the JS dependencies, not just nginx's apk packages. Outside /srv: not served.
+COPY --from=build /app/build/bundled/node_modules /usr/share/ocidex-web/node_modules
 
 EXPOSE 8080
