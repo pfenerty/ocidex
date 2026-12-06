@@ -16,6 +16,7 @@ import (
 	cdx "github.com/CycloneDX/cyclonedx-go"
 	"github.com/anchore/stereoscope/pkg/image"
 	"github.com/anchore/syft/syft"
+	"github.com/anchore/syft/syft/artifact"
 	"github.com/anchore/syft/syft/cataloging"
 	"github.com/anchore/syft/syft/format/cyclonedxjson"
 	syftpkg "github.com/anchore/syft/syft/pkg"
@@ -144,8 +145,9 @@ func (s *SyftScanner) Scan(ctx context.Context, req scanner.ScanRequest) (scanne
 
 	finds := s.attestations.find(ctx, req)
 	s.recordAttestationErrors(ctx, ref, finds.Errors)
+	merged := mergeAttestations(result.Artifacts.Packages, finds.SBOMs)
 	if len(finds.SBOMs) > 0 {
-		s.logger.Info("attestation SBOMs found", "ref", ref, "count", len(finds.SBOMs))
+		s.logger.Info("attestation SBOMs merged", "ref", ref, "documents", len(finds.SBOMs), "packages_added", len(merged))
 	}
 
 	encoder, err := cyclonedxjson.NewFormatEncoderWithConfig(cyclonedxjson.DefaultEncoderConfig())
@@ -167,8 +169,8 @@ func (s *SyftScanner) Scan(ctx context.Context, req scanner.ScanRequest) (scanne
 	if v := unidentifiedJSProperty(cov, result.Artifacts.Packages); v != "" {
 		props = append(props, cdx.Property{Name: propUnidentifiedJS, Value: v})
 	}
-	if len(props) > 0 {
-		if doc, err = addDocumentProperties(doc, props); err != nil {
+	if len(props) > 0 || len(merged) > 0 {
+		if doc, err = addProperties(doc, props, merged); err != nil {
 			return scanner.Result{}, fmt.Errorf("adding SBOM properties for %s: %w", ref, err)
 		}
 	}
@@ -210,25 +212,51 @@ func (s *SyftScanner) recordAttestationErrors(ctx context.Context, ref string, e
 	}
 }
 
-// addDocumentProperties appends props to the CycloneDX document's
-// metadata.properties, keeping its spec version.
-func addDocumentProperties(doc []byte, props []cdx.Property) ([]byte, error) {
+// addProperties appends props to the CycloneDX document's
+// metadata.properties and an ocidex:attestation:digest property to each
+// component merged from an attestation (keyed by syft package ID), keeping the
+// document's spec version. syft's encoder has no hook for custom properties,
+// so this is a decode/re-encode pass.
+func addProperties(doc []byte, props []cdx.Property, merged map[artifact.ID]string) ([]byte, error) {
 	var bom cdx.BOM
 	if err := cdx.NewBOMDecoder(bytes.NewReader(doc), cdx.BOMFileFormatJSON).Decode(&bom); err != nil {
 		return nil, fmt.Errorf("decoding SBOM: %w", err)
 	}
-	if bom.Metadata == nil {
-		bom.Metadata = &cdx.Metadata{}
+	if len(props) > 0 {
+		if bom.Metadata == nil {
+			bom.Metadata = &cdx.Metadata{}
+		}
+		if bom.Metadata.Properties == nil {
+			bom.Metadata.Properties = &[]cdx.Property{}
+		}
+		*bom.Metadata.Properties = append(*bom.Metadata.Properties, props...)
 	}
-	if bom.Metadata.Properties == nil {
-		bom.Metadata.Properties = &[]cdx.Property{}
+	if len(merged) > 0 {
+		tagMergedComponents(bom.Components, merged)
 	}
-	*bom.Metadata.Properties = append(*bom.Metadata.Properties, props...)
 	var out bytes.Buffer
 	if err := cdx.NewBOMEncoder(&out, cdx.BOMFileFormatJSON).EncodeVersion(&bom, bom.SpecVersion); err != nil {
 		return nil, fmt.Errorf("encoding SBOM: %w", err)
 	}
 	return out.Bytes(), nil
+}
+
+// tagMergedComponents adds ocidex:attestation:digest to every component whose
+// bom-ref names a merged package, recursing into nested components.
+func tagMergedComponents(comps *[]cdx.Component, merged map[artifact.ID]string) {
+	if comps == nil {
+		return
+	}
+	for i := range *comps {
+		c := &(*comps)[i]
+		if d, ok := merged[artifact.ID(syftPackageID(c.BOMRef))]; ok && c.BOMRef != "" {
+			if c.Properties == nil {
+				c.Properties = &[]cdx.Property{}
+			}
+			*c.Properties = append(*c.Properties, cdx.Property{Name: propAttestationDigest, Value: d})
+		}
+		tagMergedComponents(c.Components, merged)
+	}
 }
 
 // goSymbolsByBOMRef collects the function symbols syft captured for Go binary
