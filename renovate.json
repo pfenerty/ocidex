@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "description": "Weekly batch: branches are created/updated only Monday before 06:00 LA time, which the renovate-ocidex CronJob in homelab (every 4h, America/Los_Angeles) hits at 00:00 and 04:00. Vulnerability alerts ignore the schedule. Every automerge is a push to main and a full push pipeline, so batching weekly keeps that to a few runs a week.",
+  "description": "Weekly batch: branches are created/updated only Monday before 06:00 LA time, which the renovate-ocidex CronJob in homelab (hourly, America/Los_Angeles) hits six times. Vulnerability alerts ignore the schedule. Every automerge is a push to main and a full push pipeline, so batching weekly keeps that to a few runs a week.",
   "timezone": "America/Los_Angeles",
   "schedule": ["* 0-5 * * 1"],
   "rebaseWhen": "conflicted",
@@ -18,7 +18,6 @@
     "**/examples/**",
     "**/__tests__/**",
     "**/test/**",
-    "**/tests/**",
     "**/__fixtures__/**",
     ".tekton/**"
   ],
@@ -41,7 +40,12 @@
     {
       "description": "Pin the npm that Renovate uses to update lockfiles to the major the repo uses. Unconstrained, Renovate installs the newest npm, and npm 12 refuses to fetch bundled-dependency tarballs (EALLOWREMOTE on @tailwindcss/oxide-wasm32-wasi, #264), so every web/ lockfile update failed. Raise this with the local and CI npm.",
       "matchManagers": ["npm"],
-      "constraints": { "npm": "^12.0.0" }
+      "constraints": { "npm": "^11" }
+    },
+    {
+      "description": "Never update renovate.json itself. Its only extracted dependency is the npm constraint above, and bumping it is exactly the regression that rule guards against (#305 raised it to ^12). Raise that constraint by hand together with the local and CI npm.",
+      "matchFileNames": ["renovate.json"],
+      "enabled": false
     },
     {
       "description": "Digest-pin runtime and build images so every build is reproducible and Renovate owns the rebase. Deliberately excludes the .tekton/ CI images: ghcr.io/pfenerty/apko-cicd/base:stable is a moving tag used 100+ times, so pinning it would force a Renovate PR plus a `make tekton-synth` on every upstream base rebuild.",
@@ -63,6 +67,12 @@
       "description": "Group all Go module updates into one PR",
       "matchManagers": ["gomod"],
       "groupName": "Go dependencies"
+    },
+    {
+      "description": "No digest updates for Go modules required at a pseudo-version (e.g. github.com/sigstore/protobuf-specs, pulled in by sigstore-go/cosign). Renovate treats a pseudo-version as a digest and would move it to upstream's default-branch HEAD every week (#303), shipping untagged commits nothing here asked for. When a dependency needs a newer commit, gomodTidy brings it in through MVS.",
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["digest"],
+      "enabled": false
     },
     {
       "description": "Go dev tools pinned in tools/go.mod (golangci-lint, sqlc, oapi-codegen, controller-gen, go-licenses, govulncheck) get their own PR: a linter or generator bump can turn main red or change generated code, so it shouldn't ride along with app dependency updates. postUpgradeTasks regenerates every codegen-check output, so a generator bump carries its own output instead of failing codegen-check (oapi-codegen v2.8.0 renamed enum constants; controller-gen stamps its version into the CRDs). Needs RENOVATE_ALLOWED_COMMANDS to allow these commands and `make` in the Renovate image.",
@@ -141,12 +151,29 @@
       }
     },
     {
+      "description": "Every Postgres image moves as one: docker-compose.yml, tilt/postgres.yaml, the CI integration sidecar (.tektonic/jobs/go-integration/spec.ts) and the testcontainers image (tests/integration_test.go) share one branch, so a major (via Dashboard approval) or minor lands everywhere at once instead of drifting (#304 moved compose to 19 alone). Must come after the dev/CI image groups to override their groupName. Carries the re-synth itself because in a mixed-manager group the branch-mode postUpgradeTasks come from whichever upgrade sorts first (#232); fileFilters keeps it a no-op unless .tektonic/ moved. The homelab CNPG Cluster (ghcr.io/cloudnative-pg/postgresql) is in another repo and has to be bumped by hand alongside a major.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["/^(docker\\.io/)?(library/)?postgres$/"],
+      "groupName": "postgres",
+      "postUpgradeTasks": {
+        "installTools": { "node": {} },
+        "workingDirTemplate": ".tektonic",
+        "commands": ["npm ci --ignore-scripts", "npm run synth"],
+        "fileFilters": [".tekton/**"],
+        "executionMode": "branch"
+      }
+    },
+    {
       "description": "Hold web/ typescript at <7 (.tektonic/ is already on 7 and must keep getting updates): typescript-eslint (^8) peer-depends on typescript \">=4.8.4 <6.1.0\", so TypeScript 7 fails npm install (ERESOLVE) and leaves the major-update PR perpetually red. This rule must also cover the eslint scope if that combination ever regresses — matchPackageNames matches the exact name, so a hold on \"eslint\" does not hold \"@eslint/js\". Lift once typescript-eslint peer-supports TypeScript 7.",
       "matchPackageNames": ["typescript"],
       "matchFileNames": ["web/package.json"],
       "allowedVersions": "<7"
     }
   ],
+  "kubernetes": {
+    "description": "Only the Tilt dev manifests; charts/ is covered by helm-values.",
+    "managerFilePatterns": ["/^tilt/.+\\.ya?ml$/"]
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -156,6 +183,13 @@
         "image:\\s*\"(?<depName>[^\":]+):(?<currentValue>[^\"]+)\"",
         "Image\\s*=\\s*\"(?<depName>[^\":]+):(?<currentValue>[^\"]+)\""
       ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "The testcontainers Postgres image in the integration tests, so it joins the postgres group.",
+      "managerFilePatterns": ["/^tests/.+\\.go$/"],
+      "matchStrings": ["postgres\\.Run\\(ctx,\\s*\"(?<depName>[^\":]+):(?<currentValue>[^\"]+)\""],
       "datasourceTemplate": "docker"
     }
   ]

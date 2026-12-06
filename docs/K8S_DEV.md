@@ -101,7 +101,7 @@ flox activate -- make dev-cluster-down # Destroy the cluster and registry
 
 ### The database
 
-`charts/ocidex` renders **no** Postgres workload — per ADR-031 the database is external to this repo, and production runs a CloudNativePG `Cluster` declared in the homelab Flux repo. The dev loop supplies its own from `tilt/postgres.yaml`: a single-replica `postgres:18.4-alpine` Deployment plus a Service named `postgres`, matching the host in the Tiltfile's `DATABASE_URL`.
+`charts/ocidex` renders **no** Postgres workload — per ADR-031 the database is external to this repo, and production runs a CloudNativePG `Cluster` declared in the homelab Flux repo. The dev loop supplies its own from `tilt/postgres.yaml`: a single-replica `postgres:19.0-alpine` Deployment plus a Service named `postgres`, matching the host in the Tiltfile's `DATABASE_URL`.
 
 Its credentials are `ocidex:ocidex`, the same as `.env` and `docker-compose.yml`, and it is port-forwarded to host `5432` — so `make migrate-up`, `make seed`, and `psql` work from the host against the cluster database with no extra setup.
 
