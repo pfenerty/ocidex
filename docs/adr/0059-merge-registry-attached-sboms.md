@@ -218,6 +218,39 @@ components visible as declared.
 * Bad, because every image has to adopt an OCIDex-specific build step. It does nothing for
   third-party images and fails the first driver. It was tried on ocidex-web and reverted.
 
+## Spike findings (ocidex-q2kk.1)
+
+Measured 2026-12-06 with buildx (BuildKit v0.35.1, syft v1.57.2 scanner), building
+`docker/web/Dockerfile` with `--attest type=sbom` and `ARG BUILDKIT_SBOM_SCAN_STAGE=true` in the
+build stage, exported as an OCI layout:
+
+* **M1 holds.** The index has the platform manifest plus one entry annotated
+  `vnd.docker.reference.type: attestation-manifest`, `vnd.docker.reference.digest: <D>`,
+  platform `unknown/unknown`. That manifest has `artifactType:
+  application/vnd.docker.attestation.manifest.v1+json`, an OCI `subject` pointing at `D`, and
+  one `application/vnd.in-toto+json` layer per document, annotated
+  `in-toto.io/predicate-type`. `docker.io/library/redis:7-alpine` has the same shape, without
+  `artifactType`, and one SPDX layer (no stage document) plus SLSA provenance v0.2.
+* **The in-toto `subject` is empty** (`[]`) in BuildKit statements. The link to `D` lives only
+  in the index annotation and the manifest's OCI `subject`, so discovery must not rely on the
+  statement subject.
+* **Final vs stage documents differ only inside the predicate.** Both layers carry identical
+  annotations. The final document is named `sbom` (namespace
+  `https://anchore.com/syft/dir/sbom-<uuid>`, creators include `Tool: buildkit-v…`); a stage
+  document is named `sbom-<stage>` (here `sbom-build`). SPDX 2.3 JSON in both cases.
+* **M4's premise is wrong.** The stage document is not built from the lockfile. syft catalogs
+  the stage filesystem with installed-package catalogers, so it lists every package in
+  `/app/node_modules` (292 npm packages, including devDependencies such as `vite`), the
+  builder image's own npm and node-gyp under `/usr/lib/node_modules` (163 more npm packages,
+  also reported through Wolfi's `/var/lib/db/sbom` files), plus cargo, apk and other builder
+  contents (2068 packages in all). `package-lock.json` is never read. Merging "npm packages
+  from build-stage documents" would report ~455 npm components for ocidex-web, against the
+  10 production packages (`syft scan file:web/package-lock.json` lists exactly those) that
+  the bundle can contain. The final-stage document has no npm packages, as expected.
+
+M4 needs a new rule before the merge story (ocidex-q2kk.4) and the dogfood story
+(ocidex-q2kk.7) can proceed; this ADR stays `proposed` until it is decided.
+
 ## More Information
 
 * ADR-0032, ADR-0037: provenance and signature discovery (referrers, cosign tags).
