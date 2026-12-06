@@ -27,10 +27,9 @@ import (
 // Attestation sources, recorded on merged packages as
 // syft:package:foundBy = attestation:<source> (ADR-0059 M5).
 const (
-	sourceBuildKit      = "buildkit"
-	sourceBuildKitStage = "buildkit-stage"
-	sourceCosign        = "cosign"
-	sourceReferrer      = "referrer"
+	sourceBuildKit = "buildkit"
+	sourceCosign   = "cosign"
+	sourceReferrer = "referrer"
 )
 
 // Attestation failure reasons: the reason label of
@@ -66,7 +65,7 @@ const (
 
 // attestedSBOM is one SBOM document found attached to the scanned image.
 type attestedSBOM struct {
-	Source string // sourceBuildKit | sourceBuildKitStage | sourceCosign | sourceReferrer
+	Source string // sourceBuildKit | sourceCosign | sourceReferrer
 	Digest string // digest of the layer the document came from
 	SBOM   *sbom.SBOM
 }
@@ -296,8 +295,10 @@ func addStatement(f *attestationFinds, stmt []byte, source, digest string) {
 	if !isSBOMPredicate(st.PredicateType) {
 		return
 	}
+	// A build-stage SBOM describes a filesystem that does not ship and is
+	// never merged (ADR-0059 M4). Skipping it is not an error.
 	if source == sourceBuildKit && isBuildKitStageDocument(st.Predicate) {
-		source = sourceBuildKitStage
+		return
 	}
 	decodeDocument(f, st.Predicate, source, digest)
 }
