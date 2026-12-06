@@ -6,10 +6,7 @@ package provenance
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"strings"
 	"time"
 
@@ -17,12 +14,12 @@ import (
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
-	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/pfenerty/ocidex/internal/enrichment/names"
 	"github.com/pfenerty/ocidex/internal/enrichment/subject"
 	"github.com/pfenerty/ocidex/internal/netguard"
+	"github.com/pfenerty/ocidex/internal/oci"
 	"github.com/pfenerty/ocidex/internal/trust"
 )
 
@@ -30,10 +27,10 @@ const (
 	enricherName = names.Provenance
 
 	// OCI artifact types used by cosign / Tekton Chains / buildkit.
-	sigArtifactType    = "application/vnd.dev.cosign.artifact.sig.v1+json"
-	attArtifactType    = "application/vnd.dsse.envelope.v1+json"
-	inTotoArtifactType = "application/vnd.in-toto+json"
-	bundleArtifactType = "application/vnd.dev.sigstore.bundle.v0.3+json"
+	sigArtifactType    = oci.SigArtifactType
+	attArtifactType    = oci.AttArtifactType
+	inTotoArtifactType = oci.InTotoArtifactType
+	bundleArtifactType = oci.BundleArtifactType
 
 	// cosignSignPredicateType marks a Sigstore bundle that carries a signature
 	// rather than an attestation. It is read from the in-toto statement inside
@@ -75,23 +72,20 @@ const (
 	defaultMaxLayerBytes = 16 << 20
 
 	// maxLayersPerManifest bounds how many layers one signature or attestation
-	// manifest may contribute. Real manifests hold one layer per signer — two for
-	// registry.k8s.io, the most we have seen. This only stops a registry that
-	// answers with a very large number of individually tiny layers, which the
-	// byte budget alone would let through.
-	maxLayersPerManifest = 32
+	// manifest may contribute (see oci.MaxLayersPerManifest).
+	maxLayersPerManifest = oci.MaxLayersPerManifest
 )
 
 // ErrLayerTooLarge is returned when a manifest's signature or attestation layers
 // exhaust the configured byte budget. It fails that one enrichment job — which
 // lands in enrichment_jobs with a diagnosable reason — rather than exhausting
 // the pod.
-var ErrLayerTooLarge = errors.New("layer exceeds maximum size")
+var ErrLayerTooLarge = oci.ErrLayerTooLarge
 
 // ErrTooManyLayers is returned when a signature or attestation manifest lists
 // more layers than maxLayersPerManifest, which the byte budget alone would not
 // catch for layers that are individually small.
-var ErrTooManyLayers = errors.New("manifest exceeds maximum layer count")
+var ErrTooManyLayers = oci.ErrTooManyLayers
 
 // signedLayer is one signature or attestation: the annotations carrying its
 // certificate chain and Rekor bundle, plus its payload bytes.
@@ -102,11 +96,7 @@ var ErrTooManyLayers = errors.New("manifest exceeds maximum layer count")
 // consumer configures. Each layer's certificate lives in its own layer
 // descriptor annotations, so the annotations travel with the layer rather than
 // being read once from the manifest.
-type signedLayer struct {
-	Annotations  map[string]string `json:"annotations,omitempty"`
-	Bytes        []byte            `json:"bytes,omitempty"`        // simplesigning payload, DSSE envelope, or raw in-toto statement
-	ArtifactType string            `json:"artifactType,omitempty"` // referrer artifact type; empty means DSSE or a tag-scheme signature
-}
+type signedLayer = oci.AttachedLayer
 
 // RawArtifacts is everything discovery found attached to one image digest. It is
 // an intermediate — Enrich marshals the parsed Provenance, never this.
@@ -274,8 +264,6 @@ func (e *Enricher) Enrich(ctx context.Context, ref subject.Ref) ([]byte, error) 
 	if err != nil {
 		return nil, fmt.Errorf("parsing image ref %q: %w", imageRef, err)
 	}
-	repo := parsedRef.Context()
-
 	digestRef, ok := parsedRef.(name.Digest)
 	if !ok {
 		return nil, fmt.Errorf("expected digest reference for %q", imageRef)
@@ -299,7 +287,7 @@ func (e *Enricher) Enrich(ctx context.Context, ref subject.Ref) ([]byte, error) 
 		return data, nil
 	}
 
-	raw, err := e.discover(digestRef, repo, lookupDigest, opts)
+	raw, err := e.discover(digestRef, opts)
 	if err != nil {
 		return nil, fmt.Errorf("discovering provenance for %q: %w", imageRef, err)
 	}
@@ -355,16 +343,10 @@ func (e *Enricher) applyTrust(ctx context.Context, p *Provenance, raw RawArtifac
 	}
 }
 
-// isNotFound reports whether err is a registry 404 (MANIFEST_UNKNOWN /
-// NAME_UNKNOWN), i.e. positive evidence that the thing being fetched does not
-// exist. Every other failure — 401, 429, 5xx, TLS, context deadline — is
-// transient and says nothing about existence. Discovery must not confuse the
-// two: doing so turns a rate-limited recheck into a false "unsigned" and, in
-// turn, a false verified -> unsigned drift event.
-func isNotFound(err error) bool {
-	var terr *transport.Error
-	return errors.As(err, &terr) && terr.StatusCode == http.StatusNotFound
-}
+// isNotFound reports whether err is a registry 404. Discovery must not confuse
+// a 404 with any other failure: doing so turns a rate-limited recheck into a
+// false "unsigned" and, in turn, a false verified -> unsigned drift event.
+func isNotFound(err error) bool { return oci.IsNotFound(err) }
 
 // artifactMissing reports whether digestRef no longer exists in the registry
 // (404/MANIFEST_UNKNOWN). Any other error (network, auth, 5xx) is returned as
@@ -379,272 +361,38 @@ func artifactMissing(digestRef name.Digest, opts []remote.Option) (bool, error) 
 	return false, nil
 }
 
-// discover tries the OCI 1.1 referrers API first, then falls back to the cosign tag scheme.
-//
-// A Referrers error is deliberately NOT fatal: registries that don't implement
-// OCI 1.1 reject the endpoint with assorted non-404 codes, so the error is no
-// evidence either way and the tag scheme is still worth trying. Once we reach
-// the tag scheme, though, its result is authoritative — a transient failure
-// there is returned as an error rather than reported as "no signature".
-func (e *Enricher) discover(digestRef name.Digest, repo name.Repository, rawDigest string, opts []remote.Option) (RawArtifacts, error) {
-	// OCI 1.1 referrers API (go-containerregistry also tries the sha256-<hex> fallback tag internally).
-	idx, err := remote.Referrers(digestRef, opts...)
-	if err == nil {
-		result, found, extractErr := e.extractFromReferrers(idx, repo, opts)
-		if extractErr != nil {
-			return RawArtifacts{}, extractErr
-		}
-		if found {
-			return result, nil
-		}
+// discover finds the image's signatures and attestations via internal/oci:
+// the OCI 1.1 referrers API first, then the cosign tag scheme.
+func (e *Enricher) discover(digestRef name.Digest, opts []remote.Option) (RawArtifacts, error) {
+	a, err := oci.DiscoverAttachments(digestRef, opts, oci.DiscoverOptions{
+		MaxLayerBytes:     e.maxLayerBytes,
+		IsSignatureBundle: bundleIsSignature,
+	})
+	if err != nil {
+		return RawArtifacts{}, err
 	}
-	// Cosign tag scheme: sha256-<hex>.sig and sha256-<hex>.att
-	return e.discoverViaTagScheme(repo, rawDigest, opts)
+	return rawFromAttachments(a), nil
 }
 
-// extractFromReferrers iterates a referrers index and extracts sig/att artifacts.
-// go-containerregistry's remoteIndex.Image() panics when called on a referrers index
-// (the ref field is unset), so child images are fetched directly via remote.Image().
-//
-// Every matching referrer contributes, not just the first: an image may be
-// signed by more than one party, and the one a consumer trusts is not
-// necessarily listed first. Signatures and attestations draw on
-// separate budgets, so a referrers index naming many artifacts still costs at
-// most what a single .sig plus a single .att manifest could.
-func (e *Enricher) extractFromReferrers(idx v1.ImageIndex, repo name.Repository, opts []remote.Option) (RawArtifacts, bool, error) {
-	idxManifest, err := idx.IndexManifest()
-	if err != nil {
-		return RawArtifacts{}, false, fmt.Errorf("reading referrers index: %w", err)
-	}
-
-	var result RawArtifacts
-	result.DiscoveryMethod = "referrers"
-
-	sigBudget := newByteBudget(e.maxLayerBytes)
-	attBudget := newByteBudget(e.maxLayerBytes)
-
-	for _, desc := range idxManifest.Manifests {
-		var budget *byteBudget
-		switch desc.ArtifactType {
-		case sigArtifactType:
-			budget = sigBudget
-		case attArtifactType, inTotoArtifactType, bundleArtifactType:
-			// Bundles draw the attestation budget even when they turn out to
-			// hold a signature: which kind it is is only knowable after the
-			// bytes are read. A signature bundle is ~10 KB against a 16 MiB
-			// budget, so this keeps the worker's memory envelope intact.
-			budget = attBudget
-		default:
-			continue
-		}
-
-		layers, err := fetchReferrerLayers(repo, desc, opts, budget)
-		if isNotFound(err) {
-			continue // dangling index entry; the tag scheme gets the final say
-		}
-		if err != nil {
-			return RawArtifacts{}, false, err
-		}
-
-		for i := range layers {
-			layers[i].ArtifactType = desc.ArtifactType
-		}
-
-		if desc.ArtifactType == sigArtifactType {
-			result.Sigs = append(result.Sigs, layers...)
-			continue
-		}
-		// A bundle referrer may be either kind, and only its payload says
-		// which — see bundleIsSignature.
-		if desc.ArtifactType == bundleArtifactType {
-			for _, l := range layers {
-				if bundleIsSignature(l.Bytes) {
-					result.Sigs = append(result.Sigs, l)
-				} else {
-					result.Atts = append(result.Atts, l)
-				}
-			}
-			continue
-		}
-		result.Atts = append(result.Atts, layers...)
-	}
-
-	return result, result.SigPresent() || result.AttPresent(), nil
-}
-
-// fetchReferrerLayers fetches a referrer's child image and returns one
-// signedLayer per layer it carries, each with its own annotations merged over
-// the manifest's. go-containerregistry's remoteIndex.Image() panics when called
-// on a referrers index (the ref field is unset), so child images are fetched
-// directly via remote.Image().
-//
-// Failures here do not mean "unsigned": the referrers index has already told us
-// this artifact exists, so being unable to fetch it is never evidence of
-// absence. Errors propagate rather than degrading to "no signature found". The
-// caller makes one exception, for a 404 — an index entry contradicted by the
-// manifest store is a dangling entry, not a transient fault, and erroring on it
-// would wedge that SBOM's enrichment for as long as the registry stayed
-// inconsistent. That case falls back to the tag scheme instead.
-func fetchReferrerLayers(repo name.Repository, desc v1.Descriptor, opts []remote.Option, budget *byteBudget) ([]signedLayer, error) {
-	childRef := repo.Digest(desc.Digest.String())
-	img, err := remote.Image(childRef, opts...)
-	if err != nil {
-		return nil, fmt.Errorf("fetching referrer %s: %w", desc.Digest.String(), err)
-	}
-	layers, err := readSignedLayers(img, budget)
-	if err != nil {
-		return nil, fmt.Errorf("reading referrer %s layers: %w", desc.Digest.String(), err)
-	}
-	return layers, nil
-}
-
-// discoverViaTagScheme fetches sha256-<hex>.sig and sha256-<hex>.att tags from the same repo.
-//
-// This is the authoritative "is it signed?" answer, so only a 404 counts as
-// absent. Any other failure is returned as an error and surfaces as a failed
-// enrichment, which the outbox retries — rather than being recorded as a
-// successful "unsigned" result.
+// discoverViaTagScheme fetches sha256-<hex>.sig and sha256-<hex>.att tags from
+// the same repo. This is the authoritative "is it signed?" answer, so only a
+// 404 counts as absent.
 func (e *Enricher) discoverViaTagScheme(repo name.Repository, rawDigest string, opts []remote.Option) (RawArtifacts, error) {
-	hexDigest := strings.Replace(rawDigest, ":", "-", 1) // sha256:abc → sha256-abc
-
-	var result RawArtifacts
-	result.DiscoveryMethod = "tag-scheme"
-
-	sigRef := repo.Tag(hexDigest + ".sig")
-	img, err := remote.Image(sigRef, opts...)
-	switch {
-	case err == nil:
-		result.Sigs, err = readSignedLayers(img, newByteBudget(e.maxLayerBytes))
-		if err != nil {
-			return RawArtifacts{}, fmt.Errorf("reading %s layers: %w", sigRef, err)
-		}
-	case !isNotFound(err):
-		return RawArtifacts{}, fmt.Errorf("fetching %s: %w", sigRef, err)
-	}
-
-	attRef := repo.Tag(hexDigest + ".att")
-	img, err = remote.Image(attRef, opts...)
-	switch {
-	case err == nil:
-		result.Atts, err = readSignedLayers(img, newByteBudget(e.maxLayerBytes))
-		if err != nil {
-			return RawArtifacts{}, fmt.Errorf("reading %s layers: %w", attRef, err)
-		}
-	case !isNotFound(err):
-		return RawArtifacts{}, fmt.Errorf("fetching %s: %w", attRef, err)
-	}
-
-	return result, nil
-}
-
-// byteBudget is a read allowance shared across every layer of one manifest.
-// Spending is cumulative, so N layers cannot each cost the full cap.
-type byteBudget struct {
-	total     int64
-	remaining int64
-}
-
-func newByteBudget(total int64) *byteBudget {
-	return &byteBudget{total: total, remaining: total}
-}
-
-// spend deducts n, reporting whether the budget had room for it.
-func (b *byteBudget) spend(n int64) bool {
-	if n > b.remaining {
-		return false
-	}
-	b.remaining -= n
-	return true
-}
-
-// readSignedLayers reads every layer of a signature or attestation manifest,
-// pairing each with the annotations that describe it.
-//
-// Annotations are merged per layer rather than read once from layers[0]: cosign
-// stores dev.cosignproject.cosign/signature and the signer's certificate on the
-// layer descriptor, so a manifest with two signatures has two distinct
-// certificates, one per layer.
-//
-// The layers are registry-controlled content, so their size is not ours to
-// trust. Each descriptor is checked first, which skips the transfer entirely for
-// a layer that admits to being oversized; a descriptor that understates the real
-// size is still caught by the LimitReader, which never holds more than the
-// remaining budget plus one byte.
-func readSignedLayers(img v1.Image, budget *byteBudget) ([]signedLayer, error) {
-	layers, err := img.Layers()
-	if err != nil || len(layers) == 0 {
-		return nil, err
-	}
-	if len(layers) > maxLayersPerManifest {
-		return nil, fmt.Errorf("%w: %d layers, limit is %d", ErrTooManyLayers, len(layers), maxLayersPerManifest)
-	}
-
-	manifestAnns, layerAnns := annotationSources(img)
-
-	out := make([]signedLayer, 0, len(layers))
-	for i, layer := range layers {
-		data, err := readLayerBytes(layer, budget)
-		if err != nil {
-			return nil, err
-		}
-		var perLayer map[string]string
-		if i < len(layerAnns) {
-			perLayer = layerAnns[i]
-		}
-		out = append(out, signedLayer{
-			Annotations: mergeAnnotations(manifestAnns, perLayer),
-			Bytes:       data,
-		})
-	}
-	return out, nil
-}
-
-// readLayerBytes reads one layer, refusing to buffer more than the budget has left.
-func readLayerBytes(layer v1.Layer, budget *byteBudget) ([]byte, error) {
-	if size, err := layer.Size(); err == nil && size > budget.remaining {
-		return nil, fmt.Errorf("%w: %d bytes declared, %d of %d remaining", ErrLayerTooLarge, size, budget.remaining, budget.total)
-	}
-	rc, err := layer.Compressed()
+	a, err := oci.DiscoverViaTagScheme(repo, rawDigest, opts, e.maxLayerBytes)
 	if err != nil {
-		return nil, err
+		return RawArtifacts{}, err
 	}
-	defer rc.Close()
-	data, err := io.ReadAll(io.LimitReader(rc, budget.remaining+1))
-	if err != nil {
-		return nil, err
-	}
-	if !budget.spend(int64(len(data))) {
-		return nil, fmt.Errorf("%w: over the %d bytes remaining of the %d byte budget", ErrLayerTooLarge, budget.remaining, budget.total)
-	}
-	return data, nil
+	return rawFromAttachments(a), nil
 }
 
-// annotationSources returns an image's manifest-level annotations and the
-// per-layer descriptor annotations, index-parallel with img.Layers().
-func annotationSources(img v1.Image) (manifest map[string]string, perLayer []map[string]string) {
-	m, err := img.Manifest()
-	if err != nil || m == nil {
-		return nil, nil
-	}
-	perLayer = make([]map[string]string, len(m.Layers))
-	for i := range m.Layers {
-		perLayer[i] = m.Layers[i].Annotations
-	}
-	return m.Annotations, perLayer
+func rawFromAttachments(a oci.Attachments) RawArtifacts {
+	return RawArtifacts{Sigs: a.Sigs, Atts: a.Atts, DiscoveryMethod: a.DiscoveryMethod}
 }
 
-// mergeAnnotations combines manifest-level and layer-descriptor annotations,
-// the layer winning on conflict.
-func mergeAnnotations(manifest, layer map[string]string) map[string]string {
-	if len(manifest) == 0 && len(layer) == 0 {
-		return nil
-	}
-	merged := make(map[string]string, len(manifest)+len(layer))
-	for k, v := range manifest {
-		merged[k] = v
-	}
-	for k, v := range layer {
-		merged[k] = v
-	}
-	return merged
+// newByteBudget and readSignedLayers keep the package's own names for the
+// shared internal/oci primitives.
+func newByteBudget(total int64) *oci.ByteBudget { return oci.NewByteBudget(total) }
+
+func readSignedLayers(img v1.Image, budget *oci.ByteBudget) ([]signedLayer, error) {
+	return oci.ReadLayers(img, budget)
 }

@@ -1,6 +1,7 @@
-// Package oci holds the rules for naming things in an OCI registry: registry
-// hosts and image references. It imports nothing from this module, so every
-// package that matches or contacts a registry can share one definition.
+// Package oci holds the rules for naming things in an OCI registry (registry
+// hosts and image references) and for discovering artifacts attached to an
+// image (referrers and cosign tags). It imports nothing from this module, so
+// every package that matches or contacts a registry can share one definition.
 package oci
 
 import "strings"
