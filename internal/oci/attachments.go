@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/google/go-containerregistry/pkg/name"
@@ -76,6 +77,10 @@ type DiscoverOptions struct {
 	// IsSignatureBundle classifies a Sigstore bundle referrer, which may carry
 	// either a signature or an attestation. Nil files every bundle under Atts.
 	IsSignatureBundle func(layerBytes []byte) bool
+	// ExtraAttTypes are further referrer artifact types filed under Atts, such
+	// as plain SBOM artifacts (application/spdx+json). They share the
+	// attestation budget.
+	ExtraAttTypes []string
 }
 
 // IsNotFound reports whether err is a registry 404 (MANIFEST_UNKNOWN /
@@ -141,7 +146,10 @@ func extractFromReferrers(idx v1.ImageIndex, repo name.Repository, opts []remote
 			// budget, so this keeps the caller's memory envelope intact.
 			budget = attBudget
 		default:
-			continue
+			if !slices.Contains(o.ExtraAttTypes, desc.ArtifactType) {
+				continue
+			}
+			budget = attBudget
 		}
 
 		layers, err := fetchReferrerLayers(repo, desc, opts, budget)
@@ -295,7 +303,12 @@ func ReadLayers(img v1.Image, budget *ByteBudget) ([]AttachedLayer, error) {
 	return out, nil
 }
 
-// readLayerBytes reads one layer, refusing to buffer more than the budget has left.
+// ReadLayerBytes reads one layer, refusing to buffer more than the budget has
+// left; an oversized layer fails with ErrLayerTooLarge.
+func ReadLayerBytes(layer v1.Layer, budget *ByteBudget) ([]byte, error) {
+	return readLayerBytes(layer, budget)
+}
+
 func readLayerBytes(layer v1.Layer, budget *ByteBudget) ([]byte, error) {
 	if size, err := layer.Size(); err == nil && size > budget.remaining {
 		return nil, fmt.Errorf("%w: %d bytes declared, %d of %d remaining", ErrLayerTooLarge, size, budget.remaining, budget.total)

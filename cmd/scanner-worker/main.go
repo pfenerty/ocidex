@@ -118,7 +118,7 @@ func run() error {
 	// and the DB poll loop is the fallback when hints are lost.
 	jobSvc := service.NewJobService(pool, cfg.SecretBox)
 	scannerSbomSvc := service.NewSBOMService(pool, event.WithDefaultActor(bus, scannerActor), nil)
-	sc := engine.NewSyftScanner(logger, cfg.ScannerGoSymbols)
+	sc := engine.NewSyftScanner(logger, cfg.ScannerGoSymbols).WithAttestationMaxBytes(cfg.ScannerAttestationMaxBytes)
 	dispatcher := engine.NewDispatcher(sc, scannerSbomSvc, cfg.ScannerMaxImageBytes, cfg.EgressPolicy, logger)
 
 	for _, ext := range ingestExtensions(cfg, natsClient, logger) {
@@ -131,6 +131,7 @@ func run() error {
 	defer stopMetrics()
 	metrics.WatchPool(meterProvider, metrics.PoolMain, pool)
 	natsClient.WithMetrics(meterProvider)
+	sc.WithMetrics(meterProvider)
 
 	workerID, _ := os.Hostname()
 	scanProcessor := func(ctx context.Context, claim service.ScanJobClaim) error {
@@ -220,7 +221,7 @@ func runOnce(ctx context.Context, pool *pgxpool.Pool, natsClient *natspkg.Client
 	logger := slog.Default()
 	bus := event.NewBus(logger)
 	sbomSvc := service.NewSBOMService(pool, event.WithDefaultActor(bus, scannerActor), nil)
-	sc := engine.NewSyftScanner(logger, cfg.ScannerGoSymbols)
+	sc := engine.NewSyftScanner(logger, cfg.ScannerGoSymbols).WithAttestationMaxBytes(cfg.ScannerAttestationMaxBytes)
 
 	// Wired before ingest so the synchronous SBOMIngested event reaches them —
 	// the same extensions as the long-running worker.
