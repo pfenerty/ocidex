@@ -23,7 +23,6 @@ coverage.html
 # Frontend build artifacts and deps (rebuilt inside container)
 web/node_modules/
 web/dist/
-web/build/
 
 # Go test/toolchain artifacts
 *.test

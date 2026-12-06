@@ -6,7 +6,6 @@ bin/
 # Frontend
 web/node_modules/
 web/dist/
-web/build/
 
 # node_modules (all subdirs)
 node_modules/
