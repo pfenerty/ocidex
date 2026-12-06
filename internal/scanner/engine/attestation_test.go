@@ -179,8 +179,8 @@ func TestFindBuildKitAttestations(t *testing.T) {
 	f := attestationFinder{maxBytes: DefaultAttestationMaxBytes}.find(t.Context(), r.req(d.String(), idx.String()))
 
 	is.Equal(len(f.Errors), 0)
-	is.Equal(sources(f), []string{sourceBuildKit, sourceBuildKitStage})
-	is.Equal(packageNames(f), []string{"nginx-lib@1.0.0", "solid-js@1.9.20"})
+	is.Equal(sources(f), []string{sourceBuildKit}) // the sbom-build stage document is skipped (M4)
+	is.Equal(packageNames(f), []string{"nginx-lib@1.0.0"})
 	for _, s := range f.SBOMs {
 		is.True(strings.HasPrefix(s.Digest, "sha256:"))
 	}
