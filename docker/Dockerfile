@@ -1,6 +1,6 @@
 # Always build on the runner's native platform; cross-compile via GOARCH.
 # This avoids QEMU emulation for arm64, which is the main CI slowdown.
-FROM --platform=$BUILDPLATFORM ghcr.io/pfenerty/apko-cicd/golang:1.27@sha256:781fa270033f5ab11ce75bef1424f4c4315283b53b7fd847ea2aa3b2b9b028c9 AS builder-base
+FROM --platform=$BUILDPLATFORM ghcr.io/pfenerty/apko-cicd/golang:1.27@sha256:4d6c942aa4a47c396647bdc55e05962c01036a1ad24a6bb87c8c0739faf18ab7 AS builder-base
 
 # The apko builder image runs as uid 1001 (base/apko.yaml `run-as: nonroot`) with no
 # GOPATH/GOCACHE/GOMODCACHE in its env, so Go resolved them under $HOME=/home/nonroot and the
