@@ -4,7 +4,7 @@
 # chain's buildkitd runs --oci-worker-snapshotter=native, which copies rather than overlays, so
 # the base size is paid again on every layer of this stage — and the resident footprint competes
 # for the shared 14 GiB GC ceiling with the nine Go image builds (ocidex-5343).
-FROM --platform=$BUILDPLATFORM ghcr.io/pfenerty/apko-cicd/nodejs:24@sha256:f7895307865d9aefc95f5e69cb26432d7292304b94172f207627a851231f4004 AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/pfenerty/apko-cicd/nodejs:24@sha256:3b2aa4273d708d2b270c40a056884d44f01a46fdb45a167aa44e373e6597031e AS build
 
 # The apko image runs as uid 1001 (base/apko.yaml `run-as: nonroot`) with no HOME in its env, so
 # npm would resolve its cache dir somewhere the mount below does not cover — the same trap the Go
