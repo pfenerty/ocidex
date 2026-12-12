@@ -14,12 +14,12 @@ import ProvenanceCard from "~/components/ProvenanceCard";
 import GitCommitCard from "~/components/GitCommitCard";
 import SummaryBand, { type SbomTab } from "~/components/SummaryBand";
 import type { SortDir } from "~/components/DataTable";
-import type { VulnSeverityFilter } from "~/api/queries";
+import type { VulnSeverityFilter, VulnOrigin } from "~/api/queries";
 import { trustStatus, trustBadgeClass } from "~/utils/trust";
 import { parsePurl } from "~/utils/purl";
 import { artifactDisplayName, formatDateTime } from "~/utils/format";
 import { PackagesTab } from "./PackagesTab";
-import { VulnerabilitiesTab, SEVERITIES, SORT_KEYS as VULN_SORT_KEYS } from "./VulnerabilitiesTab";
+import { VulnerabilitiesTab, SEVERITIES, ORIGINS, SORT_KEYS as VULN_SORT_KEYS } from "./VulnerabilitiesTab";
 import type { SBOMVulnSortKey } from "~/api/queries";
 
 const TABS: SbomTab[] = ["packages", "provenance", "image", "git", "vulns", "raw"];
@@ -47,6 +47,7 @@ export default function SBOMDetail() {
         setSearchParams({
             tab: next === "packages" ? undefined : next,
             severity: undefined,
+            origin: undefined,
             sort: undefined,
             dir: undefined,
             offset: undefined,
@@ -70,6 +71,10 @@ export default function SBOMDetail() {
     const vulnSeverity = (): VulnSeverityFilter | undefined => {
         const raw = one(searchParams.severity);
         return SEVERITIES.find((candidate) => candidate === raw);
+    };
+    const vulnOrigin = (): VulnOrigin | undefined => {
+        const raw = one(searchParams.origin);
+        return ORIGINS.find((candidate) => candidate === raw);
     };
     const vulnSortBy = (): SBOMVulnSortKey => {
         const raw = one(searchParams.sort);
@@ -372,12 +377,16 @@ export default function SBOMDetail() {
                                     sbomId={s.id}
                                     summary={s.vulnSummary}
                                     severity={vulnSeverity()}
+                                    origin={vulnOrigin()}
                                     sortBy={vulnSortBy()}
                                     sortDir={vulnSortDir()}
                                     offset={vulnOffset()}
                                     expanded={vulnExpanded}
                                     onSeverityChange={(value) =>
                                         setSearchParams({ severity: value, offset: undefined })
+                                    }
+                                    onOriginChange={(value) =>
+                                        setSearchParams({ origin: value, offset: undefined })
                                     }
                                     onSort={(key, dir) =>
                                         setSearchParams({ sort: key, dir, offset: undefined })

@@ -1,7 +1,7 @@
 export { useArtifacts, useArtifactsInfinite, useArtifact, useArtifactSBOMs, useArtifactVersions, useArtifactChangelog, useArtifactLicenseSummary, useArtifactUsages, useArtifactContains, useArtifactVulnSummary, useArtifactVulns, useArtifactNames } from "./artifacts";
 export type { ArtifactVulnQueryParams, ArtifactVulnSortKey } from "./artifacts";
 export { useSBOMs, useSBOM, useSBOMComponents, sbomComponents, useSBOMDependencies, useSBOMDriftHistory, useSBOMVulns } from "./sboms";
-export type { SBOMVulnQueryParams, SBOMVulnSortKey } from "./sboms";
+export type { SBOMVulnQueryParams, SBOMVulnSortKey, VulnOrigin } from "./sboms";
 export { useDistinctComponents, useComponentPurlTypes, useComponentVersions, useComponentVersionSummaries, useComponent, useComponentVulns, useComponentsByPurl } from "./components";
 export { useLicenses, useLicenseComponents } from "./licenses";
 export { useDiff, useDiffTree } from "./diff";

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import type { JSX } from "solid-js";
-import { render, cleanup } from "@solidjs/testing-library";
+import { render, cleanup, fireEvent, within } from "@solidjs/testing-library";
 import type { SBOMVulnEntry, VulnSummary } from "~/api/client";
 import { useSBOMVulns } from "~/api/queries";
 import { VulnerabilitiesTab } from "./VulnerabilitiesTab";
@@ -63,6 +63,7 @@ function renderTab(over: Partial<TabProps> = {}) {
         sbomId: "s1",
         summary: summary({ critical: 1, total: 1 }),
         severity: undefined,
+        origin: undefined,
         sortBy: "severity",
         sortDir: "desc",
         offset: 0,
@@ -71,6 +72,7 @@ function renderTab(over: Partial<TabProps> = {}) {
             toggle: (k) => (expandedKeys.has(k) ? expandedKeys.delete(k) : expandedKeys.add(k)),
         },
         onSeverityChange: () => undefined,
+        onOriginChange: () => undefined,
         onSort: () => undefined,
         onPageChange: () => undefined,
         ...over,
@@ -102,6 +104,37 @@ describe("SBOM VulnerabilitiesTab", () => {
     it("omits severity entirely rather than sending an empty filter", () => {
         renderTab({ severity: undefined });
         expect(lastParams).not.toHaveProperty("severity");
+    });
+
+    it("asks for the chosen origin and omits it when unset", () => {
+        renderTab({ origin: "declared" });
+        expect(lastParams).toMatchObject({ origin: "declared" });
+        cleanup();
+        renderTab({ origin: undefined });
+        expect(lastParams).not.toHaveProperty("origin");
+    });
+
+    it("reports an origin choice, and All as no filter", () => {
+        const onOriginChange = vi.fn();
+        const { getByRole } = renderTab({ onOriginChange });
+        const origin = within(getByRole("group", { name: "Origin" }));
+        fireEvent.click(origin.getByRole("button", { name: "Declared" }));
+        fireEvent.click(origin.getByRole("button", { name: "All" }));
+        expect(onOriginChange.mock.calls).toEqual([["declared"], [undefined]]);
+    });
+
+    it("labels a package an attached SBOM declared", () => {
+        // ADR-0059: the scan did not find it, so the finding rests on the
+        // producer's claim and must not read as an observation.
+        stubQuery([
+            vuln({
+                affectedPackages: [
+                    { purl: "pkg:npm/lodash@4.17.20", name: "lodash", matchedViaSource: false, declaredBy: "cosign" },
+                ],
+            }),
+        ]);
+        const { container } = renderTab();
+        expect(container.querySelector(".affected-packages")?.textContent).toContain("declared");
     });
 
     it("labels a source-package match as inherited, never as a direct hit", () => {

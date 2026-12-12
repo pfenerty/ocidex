@@ -148,8 +148,14 @@ export function useSBOMDependencies(
 export type SBOMVulnSortKey =
     NonNullable<paths["/api/v1/sboms/{id}/vulns"]["get"]["parameters"]["query"]>["sort"];
 
+/** Whether a finding's packages were observed by the scan or declared by an attached SBOM (ADR-0059). */
+export type VulnOrigin = NonNullable<
+    NonNullable<paths["/api/v1/sboms/{id}/vulns"]["get"]["parameters"]["query"]>["origin"]
+>;
+
 export interface SBOMVulnQueryParams {
     severity?: VulnSeverityFilter;
+    origin?: VulnOrigin;
     sort?: SBOMVulnSortKey;
     dir?: SortDir;
     limit?: number;
@@ -173,7 +179,7 @@ export function useSBOMVulns(
     return createQuery(() => {
         const p = params?.() ?? {};
         return {
-            queryKey: ["sbom", id(), "vulns", p.severity, p.sort, p.dir, p.limit, p.offset] as const,
+            queryKey: ["sbom", id(), "vulns", p.severity, p.origin, p.sort, p.dir, p.limit, p.offset] as const,
             queryFn: () =>
                 unwrap(
                     client.GET("/api/v1/sboms/{id}/vulns", {

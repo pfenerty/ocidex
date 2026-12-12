@@ -301,7 +301,7 @@ WITH scope AS (
     FROM findings f
     GROUP BY f.purl
 )
-SELECT c.id, c.bom_ref, c.type, c.name, c.group_name, c.version, c.purl
+SELECT c.id, c.bom_ref, c.type, c.name, c.group_name, c.version, c.purl, c.found_by
 FROM component c
 LEFT JOIN sev ON sev.purl = c.purl
 WHERE c.sbom_id = @sbom_id

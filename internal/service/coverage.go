@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"math"
+	"strings"
 
 	cdx "github.com/CycloneDX/cyclonedx-go"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -58,4 +59,22 @@ func unidentifiedJavaScriptFromColumns(files pgtype.Int4, bytes pgtype.Int8) *Un
 		return nil
 	}
 	return &UnidentifiedJavaScript{Files: files.Int32, Bytes: bytes.Int64}
+}
+
+// declaredFoundByPrefix marks a package merged from a registry-attached SBOM:
+// found_by = attestation:<source> (ADR-0059 M5). component_is_declared() is
+// the same test in SQL.
+const declaredFoundByPrefix = "attestation:"
+
+// declaredBy returns the attestation source of a package the producer
+// declared, or nil for one OCIDex's scan observed.
+func declaredBy(foundBy pgtype.Text) *string {
+	if !foundBy.Valid {
+		return nil
+	}
+	src, ok := strings.CutPrefix(foundBy.String, declaredFoundByPrefix)
+	if !ok || src == "" {
+		return nil
+	}
+	return &src
 }

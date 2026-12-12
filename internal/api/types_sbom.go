@@ -132,6 +132,7 @@ type ListSBOMComponentsOutput struct {
 type ListSBOMVulnsInput struct {
 	ID       string `path:"id" doc:"SBOM UUID" format:"uuid"`
 	Severity string `query:"severity" enum:"CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN" doc:"Filter by severity"`
+	Origin   string `query:"origin" enum:"declared,observed" doc:"declared: findings whose every affected package came from a registry-attached SBOM (ADR-0059). observed: findings on at least one package the scan found. Unset means both."`
 	Sort     string `query:"sort" enum:"severity,cvssScore,affectedPackageCount,canonicalId" doc:"Column to sort by. Unset means worst first: severity, then CVSS."`
 	Dir      string `query:"dir" enum:"asc,desc" doc:"Sort direction (default asc). Applies to sort only — with sort unset the worst-first default ordering ignores it."`
 	PaginationParams

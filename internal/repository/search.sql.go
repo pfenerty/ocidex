@@ -1122,7 +1122,7 @@ WITH scope AS (
     FROM findings f
     GROUP BY f.purl
 )
-SELECT c.id, c.bom_ref, c.type, c.name, c.group_name, c.version, c.purl
+SELECT c.id, c.bom_ref, c.type, c.name, c.group_name, c.version, c.purl, c.found_by
 FROM component c
 LEFT JOIN sev ON sev.purl = c.purl
 WHERE c.sbom_id = $1
@@ -1161,6 +1161,7 @@ type ListSBOMComponentsPageRow struct {
 	GroupName pgtype.Text `json:"group_name"`
 	Version   pgtype.Text `json:"version"`
 	Purl      pgtype.Text `json:"purl"`
+	FoundBy   pgtype.Text `json:"found_by"`
 }
 
 // Keyset variant of ListSBOMComponents for the HTTP endpoint. Files are
@@ -1219,6 +1220,7 @@ func (q *Queries) ListSBOMComponentsPage(ctx context.Context, arg ListSBOMCompon
 			&i.GroupName,
 			&i.Version,
 			&i.Purl,
+			&i.FoundBy,
 		); err != nil {
 			return nil, err
 		}
