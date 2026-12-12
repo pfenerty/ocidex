@@ -2229,6 +2229,8 @@ export interface components {
             /** Format: int64 */
             sufficientSbomCount: number;
             type: string;
+            /** @description The counted SBOM has bundled JavaScript whose dependencies are unknown (ADR-0059 M6). List responses only. */
+            unidentifiedJavaScript?: components["schemas"]["UnidentifiedJavaScript"];
             /** Format: int64 */
             versionCount: number;
             /** @description The counted SBOM was matched against the vulnerability store: an absent vulns then means none known. List responses only. */
@@ -2284,6 +2286,8 @@ export interface components {
             /** Format: int64 */
             sufficientSbomCount: number;
             type: string;
+            /** @description The counted SBOM has bundled JavaScript whose dependencies are unknown (ADR-0059 M6). List responses only. */
+            unidentifiedJavaScript?: components["schemas"]["UnidentifiedJavaScript"];
             /** @description The counted SBOM was matched against the vulnerability store: an absent vulns then means none known. List responses only. */
             vulnMatched?: boolean;
             vulns?: components["schemas"]["VulnSummary"];
@@ -4848,6 +4852,8 @@ export interface components {
             specVersion: string;
             subjectVersion?: string;
             sufficient: boolean;
+            /** @description Bundled JavaScript whose dependencies are unknown (ADR-0059 M6). Absent when not flagged. */
+            unidentifiedJavaScript?: components["schemas"]["UnidentifiedJavaScript"];
             /** Format: int32 */
             version: number;
             vulnSummary?: components["schemas"]["VulnSummary"];
@@ -5113,6 +5119,18 @@ export interface components {
             runningPods?: number;
             severity: string;
             summary?: string;
+        };
+        UnidentifiedJavaScript: {
+            /**
+             * Format: int64
+             * @description Total size of the counted files
+             */
+            bytes: number;
+            /**
+             * Format: int32
+             * @description JavaScript files counted
+             */
+            files: number;
         };
         UnknownHostResponse: {
             /** @description Normalized registry host the images in this group name, and the address a registry for it would use */

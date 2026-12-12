@@ -81,7 +81,8 @@ func (s *searchService) getSBOM(ctx context.Context, id pgtype.UUID, includeRaw 
 			CreatedAt:      row.CreatedAt.Time,
 			ComponentCount: count,
 		},
-		PackageCount: pkgCount,
+		PackageCount:           pkgCount,
+		UnidentifiedJavaScript: unidentifiedJavaScriptFromColumns(row.UnidentifiedJsFiles, row.UnidentifiedJsBytes),
 	}
 
 	if includeRaw {

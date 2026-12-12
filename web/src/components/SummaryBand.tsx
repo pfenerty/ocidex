@@ -4,6 +4,7 @@ import { trustStatus, trustBadgeClass } from "~/utils/trust";
 import { StatBand, type StatTile } from "./ui/StatBand";
 import { vulnTile } from "./VulnTile";
 import { ShieldIcon, OciIcon, ContainerIcon, GitHubIcon } from "./metadata/OciIcons";
+import { UnidentifiedJsNote, type UnidentifiedJavaScript } from "~/components/UnidentifiedJsNote";
 
 export type SbomTab = "packages" | "provenance" | "image" | "git" | "vulns" | "raw";
 
@@ -44,6 +45,8 @@ export default function SummaryBand(props: {
     git: GitCommitMetadata | undefined;
     packageCount: number | undefined;
     ecosystems: string[];
+    /** ADR-0059 M6: bundled JavaScript the package count does not cover. */
+    unidentifiedJs?: UnidentifiedJavaScript;
     vulns: VulnSummary | undefined;
     specVersion: string;
     ingestedAt: string;
@@ -102,7 +105,14 @@ export default function SummaryBand(props: {
             id: "packages",
             head: "Packages",
             value: props.packageCount ?? "\u2014",
-            sub: props.ecosystems.length > 0 ? props.ecosystems.join(" \u00b7 ") : "components",
+            // The caveat sits on the count it qualifies: packages bundled into
+            // the image's JavaScript are missing from it.
+            sub: (
+                <>
+                    {props.ecosystems.length > 0 ? props.ecosystems.join(" \u00b7 ") : "components"}
+                    <UnidentifiedJsNote value={props.unidentifiedJs} />
+                </>
+            ),
         },
         // This band is the one place the vulnerability count is scoped to a
         // single SBOM; the artifact and component bands share the tile and

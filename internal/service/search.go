@@ -640,6 +640,8 @@ type ArtifactSummary struct {
 	VulnMatched bool `json:"vulnMatched,omitempty" doc:"The counted SBOM was matched against the vulnerability store: an absent vulns then means none known. List responses only."`
 	// CountedSBOM is the SBOM Vulns was counted from. Set by ListArtifacts only.
 	CountedSBOM *CountedSBOM `json:"countedSbom,omitempty" doc:"The SBOM the vulnerability counts come from. List responses only."`
+	// UnidentifiedJavaScript is the counted SBOM's ADR-0059 M6 coverage gap.
+	UnidentifiedJavaScript *UnidentifiedJavaScript `json:"unidentifiedJavaScript,omitempty" doc:"The counted SBOM has bundled JavaScript whose dependencies are unknown (ADR-0059 M6). List responses only."`
 }
 
 // CountedSBOM names the one SBOM a set of counts was taken from: the
@@ -755,6 +757,9 @@ type SBOMDetail struct {
 	// status (e.g. verified -> verification_failed after a trust config change
 	// or registry deletion). Nil when no drift has ever been recorded.
 	ProvenanceDrift *ProvenanceDriftSummary `json:"provenanceDrift,omitempty"`
+	// UnidentifiedJavaScript is set when the scan found bundled JavaScript but
+	// no npm component, so its dependencies are unknown (ADR-0059 M6).
+	UnidentifiedJavaScript *UnidentifiedJavaScript `json:"unidentifiedJavaScript,omitempty" doc:"Bundled JavaScript whose dependencies are unknown (ADR-0059 M6). Absent when not flagged."`
 }
 
 // ProvenanceDriftSummary is the most recent provenance_drift_events row for a SBOM.

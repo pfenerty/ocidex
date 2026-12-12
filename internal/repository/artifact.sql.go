@@ -777,12 +777,16 @@ SELECT a.id, a.type, a.name, a.group_name, a.purl, a.cpe, a.created_at, a.entry_
        COALESCE(vr.architecture, '')::text AS counted_architecture,
        -- Whether the counted SBOM was matched against the vulnerability
        -- store, which tells a zero total's "no findings" from "never scanned".
-       (vr.sbom_id IS NOT NULL AND sbom_vuln_settled(vr.sbom_id))::boolean AS vuln_matched
+       (vr.sbom_id IS NOT NULL AND sbom_vuln_settled(vr.sbom_id))::boolean AS vuln_matched,
+       -- ADR-0059 M6 coverage gap of the same headline SBOM; NULL when not flagged.
+       vr.unidentified_js_files,
+       vr.unidentified_js_bytes
 FROM artifact a
 LEFT JOIN sbom s ON s.artifact_id = a.id
     AND s.namespace_id IN (SELECT visible_namespace_ids($1::uuid, $2::boolean, $3::uuid[]))
 LEFT JOIN LATERAL (
     SELECT h.id AS sbom_id, hs.subject_version, sbom_architecture(h.id) AS architecture,
+           hs.unidentified_js_files, hs.unidentified_js_bytes,
            r.critical, r.high, r.medium, r.low, r.unknown, r.fixable,
            (r.critical + r.high + r.medium + r.low + r.unknown)::bigint AS total
     FROM (SELECT artifact_headline_sbom(a.id, $1::uuid, $2::boolean) AS id) h
@@ -812,7 +816,8 @@ WHERE ($4::text IS NULL OR a.type = $4)
     OR (a.name, a.type, a.id) > ($9::text, $10::text, $11::uuid)
   )
 GROUP BY a.id, vr.sbom_id, vr.subject_version, vr.architecture,
-         vr.critical, vr.high, vr.medium, vr.low, vr.unknown, vr.fixable, vr.total
+         vr.critical, vr.high, vr.medium, vr.low, vr.unknown, vr.fixable, vr.total,
+         vr.unidentified_js_files, vr.unidentified_js_bytes
 ORDER BY
     CASE WHEN $12::boolean THEN COALESCE(vr.total, 0) = 0 END,
     CASE WHEN $12::boolean THEN COALESCE(vr.critical, 0) * $13::int END DESC,
@@ -864,6 +869,8 @@ type ListArtifactsRow struct {
 	CountedVersion      pgtype.Text        `json:"counted_version"`
 	CountedArchitecture string             `json:"counted_architecture"`
 	VulnMatched         bool               `json:"vuln_matched"`
+	UnidentifiedJsFiles pgtype.Int4        `json:"unidentified_js_files"`
+	UnidentifiedJsBytes pgtype.Int8        `json:"unidentified_js_bytes"`
 }
 
 // Same worst-case-first rollup precedence as GetArtifact above — see that
@@ -947,6 +954,8 @@ func (q *Queries) ListArtifacts(ctx context.Context, arg ListArtifactsParams) ([
 			&i.CountedVersion,
 			&i.CountedArchitecture,
 			&i.VulnMatched,
+			&i.UnidentifiedJsFiles,
+			&i.UnidentifiedJsBytes,
 		); err != nil {
 			return nil, err
 		}

@@ -410,6 +410,8 @@ func (s *searchService) ListArtifacts(ctx context.Context, filter ArtifactFilter
 			Vulns:       withFixable(vulnSummaryOrNil(row.VulnCritical, row.VulnHigh, row.VulnMedium, row.VulnLow, row.VulnUnknown), row.VulnFixable),
 			CountedSBOM: countedSBOM(row.CountedSbomID, row.CountedVersion.String, row.CountedArchitecture),
 			VulnMatched: row.VulnMatched,
+
+			UnidentifiedJavaScript: unidentifiedJavaScriptFromColumns(row.UnidentifiedJsFiles, row.UnidentifiedJsBytes),
 		})
 	}
 

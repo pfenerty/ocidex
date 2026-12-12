@@ -275,6 +275,7 @@ export default function SBOMDetail() {
                                 git={gitCommit()}
                                 packageCount={s.packageCount}
                                 ecosystems={ecosystems()}
+                                unidentifiedJs={s.unidentifiedJavaScript}
                                 vulns={s.vulnSummary}
                                 specVersion={s.specVersion}
                                 ingestedAt={s.createdAt}

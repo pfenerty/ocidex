@@ -440,6 +440,10 @@ type Sbom struct {
 	VersionPatch      pgtype.Int4 `json:"version_patch"`
 	VersionPrerelease bool        `json:"version_prerelease"`
 	VersionVariant    string      `json:"version_variant"`
+	// ADR-0059 M6: JavaScript files of at least 16 KiB outside every npm package, in an SBOM with no npm component. NULL when not flagged.
+	UnidentifiedJsFiles pgtype.Int4 `json:"unidentified_js_files"`
+	// ADR-0059 M6: total size of the files counted by unidentified_js_files. NULL when not flagged.
+	UnidentifiedJsBytes pgtype.Int8 `json:"unidentified_js_bytes"`
 }
 
 type SbomRetentionProtected struct {

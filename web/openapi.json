@@ -232,6 +232,10 @@
           "type": {
             "type": "string"
           },
+          "unidentifiedJavaScript": {
+            "$ref": "#/components/schemas/UnidentifiedJavaScript",
+            "description": "The counted SBOM has bundled JavaScript whose dependencies are unknown (ADR-0059 M6). List responses only."
+          },
           "versionCount": {
             "format": "int64",
             "type": "integer"
@@ -393,6 +397,10 @@
           },
           "type": {
             "type": "string"
+          },
+          "unidentifiedJavaScript": {
+            "$ref": "#/components/schemas/UnidentifiedJavaScript",
+            "description": "The counted SBOM has bundled JavaScript whose dependencies are unknown (ADR-0059 M6). List responses only."
           },
           "vulnMatched": {
             "description": "The counted SBOM was matched against the vulnerability store: an absent vulns then means none known. List responses only.",
@@ -7213,6 +7221,10 @@
           "sufficient": {
             "type": "boolean"
           },
+          "unidentifiedJavaScript": {
+            "$ref": "#/components/schemas/UnidentifiedJavaScript",
+            "description": "Bundled JavaScript whose dependencies are unknown (ADR-0059 M6). Absent when not flagged."
+          },
           "version": {
             "format": "int32",
             "type": "integer"
@@ -7932,6 +7944,26 @@
           "affectedSbomCount",
           "affectedPurlCount",
           "latestAffectedCount"
+        ],
+        "type": "object"
+      },
+      "UnidentifiedJavaScript": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "description": "Total size of the counted files",
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "description": "JavaScript files counted",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "files",
+          "bytes"
         ],
         "type": "object"
       },

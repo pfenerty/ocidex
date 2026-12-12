@@ -17,6 +17,7 @@ import { StatusChip } from "~/components/ui";
 import { VULN_DATA_STATUS } from "~/utils/status";
 import { countedLabel } from "~/utils/vuln";
 import { historyPoints } from "~/utils/versionDelta";
+import { UnidentifiedJsNote } from "~/components/UnidentifiedJsNote";
 
 const ARTIFACT_TYPES = [
     "application",
@@ -172,6 +173,10 @@ const columns: Column<ArtifactSummary>[] = [
                             </>
                         )}
                     </Show>
+                    {/* The counted SBOM's bundled JavaScript was not
+                        identified, so these counts miss its dependencies
+                        (ADR-0059 M6). */}
+                    <UnidentifiedJsNote value={a.unidentifiedJavaScript} />
                 </span>
             );
         },

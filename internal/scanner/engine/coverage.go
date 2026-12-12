@@ -8,13 +8,15 @@ import (
 	stereofile "github.com/anchore/stereoscope/pkg/file"
 	"github.com/anchore/syft/syft/file"
 	syftpkg "github.com/anchore/syft/syft/pkg"
+
+	"github.com/pfenerty/ocidex/internal/service"
 )
 
 const (
 	// propUnidentifiedJS flags an image with bundled JavaScript but no npm
 	// component (ADR-0059 M6). It is a property, not a component, so it never
 	// takes part in vulnerability matching.
-	propUnidentifiedJS = "ocidex:coverage:unidentified-javascript"
+	propUnidentifiedJS = service.PropUnidentifiedJavaScript
 
 	// unidentifiedJSMinBytes is the smallest JavaScript file M6 counts. Below
 	// it are config shims and loaders, not bundles.
