@@ -13,6 +13,8 @@ export const govulncheckImage = "ghcr.io/pfenerty/apko-cicd/govulncheck:1.10.0-g
 // SBOM + vuln scanners shared by the dependency-audit tasks (see jobs/_dep-scan.ts).
 export const syftImage = "ghcr.io/pfenerty/apko-cicd/syft:1.57.2";
 export const grypeImage = "ghcr.io/pfenerty/apko-cicd/grype:0.122.1";
+// Attaches artifacts (the web lockfile SBOM) to pushed images as OCI referrers.
+export const orasImage = "ghcr.io/pfenerty/apko-cicd/oras:1.4.0";
 // SAST + secrets scanners — first-party apko-cicd images (on base, so nushell + git are
 // present), replacing Docker Hub semgrep/semgrep and zricethezav/gitleaks.
 export const semgrepImage = "ghcr.io/pfenerty/apko-cicd/semgrep:1.165.0";
