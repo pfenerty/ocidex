@@ -48,6 +48,11 @@ A practical order:
   Check the SBOM's Packages tab.
 - **A distribution package is reported fixed, but the version looks old.** Distributions backport
   fixes. OCIDex uses each distribution's own security tracker, which knows about them.
+- **An image's bundled JavaScript has findings you can't see.** An artifact marked **bundled
+  JavaScript, dependencies unknown** has dependencies no scan can read. Ask its builder to attach an
+  SBOM of them. See [Bundled dependencies](/guides/use/add-sboms/#bundled-dependencies).
+- **A finding rests on a declared package.** On an SBOM's Vulnerabilities tab, **Declared** shows
+  findings whose packages only an attached SBOM claims. They're as reliable as that SBOM.
 - **New SBOMs show nothing yet.** Matching runs about a minute after ingest. On a brand-new
   installation, the database download comes first.
 
