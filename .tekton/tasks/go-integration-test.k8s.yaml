@@ -68,6 +68,27 @@ spec:
           port: 8222
         initialDelaySeconds: 2
         periodSeconds: 2
+    - computeResources:
+        limits:
+          cpu: 500m
+          ephemeral-storage: 1Gi
+          memory: 256Mi
+        requests:
+          cpu: 50m
+          memory: 64Mi
+      image: ghcr.io/project-zot/zot-minimal:v2.1.24
+      imagePullPolicy: Always
+      name: zot
+      readinessProbe:
+        failureThreshold: 30
+        httpGet:
+          path: /v2/
+          port: 5000
+        initialDelaySeconds: 1
+        periodSeconds: 2
+      securityContext:
+        runAsNonRoot: false
+        runAsUser: 0
   stepTemplate:
     computeResources:
       limits:
@@ -95,6 +116,8 @@ spec:
         value: postgres://test:test@localhost:5432/postgres?sslmode=disable
       - name: TEST_NATS_URL
         value: nats://localhost:4222
+      - name: TEST_REGISTRY_URL
+        value: localhost:5000
     imagePullPolicy: Always
     securityContext:
       allowPrivilegeEscalation: false

@@ -7,9 +7,10 @@ import { goTest } from "../go-test/spec";
 // Docker daemon the build container doesn't have. Rather than a privileged DinD
 // sidecar, run the two servers as plain sidecars: they share the pod's network
 // namespace, so the step reaches them on localhost, and the test helpers take a
-// shared-server path when TEST_POSTGRES_URL / TEST_NATS_URL are set (see
-// tests/integration_test.go). Nothing under tests/ needs Docker for anything else —
-// scan_to_enrich talks to a real registry over HTTPS.
+// shared-server path when TEST_POSTGRES_URL / TEST_NATS_URL / TEST_REGISTRY_URL are
+// set (see tests/integration_test.go, tests/attestation_merge_test.go). Nothing under
+// tests/ needs Docker for anything else — scan_to_enrich talks to a real registry
+// over HTTPS.
 export const goIntegration = new Task({
   name: "go-integration-test",
   // After the unit suite: fail fast on the cheap tests before paying for the sidecars.
@@ -31,6 +32,7 @@ export const goIntegration = new Task({
         value: "postgres://test:test@localhost:5432/postgres?sslmode=disable",
       },
       { name: "TEST_NATS_URL", value: "nats://localhost:4222" },
+      { name: "TEST_REGISTRY_URL", value: "localhost:5000" },
     ],
   },
   sidecars: [
@@ -86,6 +88,27 @@ export const goIntegration = new Task({
       readinessProbe: {
         httpGet: { path: "/healthz", port: 8222 },
         initialDelaySeconds: 2,
+        periodSeconds: 2,
+        failureThreshold: 30,
+      },
+    },
+    {
+      name: "zot",
+      // Same image the testcontainers path uses. Its baked-in config serves plain
+      // HTTP on :5000 with storage under /var/lib/registry on the writable layer;
+      // each attestation test pushes to its own repository.
+      image: "ghcr.io/project-zot/zot-minimal:v2.1.24",
+      // As the project-wide uid 1024 zot cannot mkdir /var/lib/registry (owned by
+      // root), and the image has no shell to point it at another config. Root for
+      // the same reasons, and with the same runAsNonRoot: false, as postgres above.
+      securityContext: { runAsUser: 0, runAsNonRoot: false },
+      computeResources: {
+        requests: { cpu: "50m", memory: "64Mi" },
+        limits: { cpu: "500m", memory: "256Mi", "ephemeral-storage": "1Gi" },
+      },
+      readinessProbe: {
+        httpGet: { path: "/v2/", port: 5000 },
+        initialDelaySeconds: 1,
         periodSeconds: 2,
         failureThreshold: 30,
       },
