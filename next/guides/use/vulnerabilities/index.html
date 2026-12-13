@@ -115,6 +115,11 @@ upgraded, and the finding is gone from its Vulnerabilities tab.</li>
 Check the SBOM’s Packages tab.</li>
 <li><strong>A distribution package is reported fixed, but the version looks old.</strong> Distributions backport
 fixes. OCIDex uses each distribution’s own security tracker, which knows about them.</li>
+<li><strong>An image’s bundled JavaScript has findings you can’t see.</strong> An artifact marked <strong>bundled
+JavaScript, dependencies unknown</strong> has dependencies no scan can read. Ask its builder to attach an
+SBOM of them. See <a href="/next/guides/use/add-sboms/#bundled-dependencies">Bundled dependencies</a>.</li>
+<li><strong>A finding rests on a declared package.</strong> On an SBOM’s Vulnerabilities tab, <strong>Declared</strong> shows
+findings whose packages only an attached SBOM claims. They’re as reliable as that SBOM.</li>
 <li><strong>New SBOMs show nothing yet.</strong> Matching runs about a minute after ingest. On a brand-new
 installation, the database download comes first.</li>
 </ul>

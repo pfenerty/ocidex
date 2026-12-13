@@ -407,6 +407,11 @@ binary yourself.</p>
 <td>Which Go binary packages get their linked function symbols captured, for symbol-level vulnerability matching (<a href="https://github.com/pfenerty/ocidex/blob/main/docs/adr/0050-go-symbol-level-vulnerability-matching.md">ADR-050</a>): <code dir="auto">none</code>, <code dir="auto">stdlib</code>, <code dir="auto">extended-stdlib</code> or <code dir="auto">all</code>. <code dir="auto">all</code> is needed to filter third-party module advisories, not just the standard library’s. A large Go image links ~1M symbols; the scan holds them in memory briefly and ingest stores them deduplicated.</td>
 </tr>
 <tr>
+<td><code>SCANNER_<wbr>ATTESTATION_<wbr>MAX_<wbr>BYTES</code></td>
+<td><code dir="auto">67108864</code></td>
+<td>Largest SBOM attestation document (BuildKit attestation, cosign <code dir="auto">.att</code>, or OCI referrer) the scanner reads to merge into a scan (<a href="https://github.com/pfenerty/ocidex/blob/main/docs/adr/0059-merge-registry-attached-sboms.md">ADR-0059</a>). A larger one is skipped and recorded as the SBOM property <code dir="auto">ocidex:attestation:error</code>; the scan still succeeds. Referrer documents of one digest share this budget.</td>
+</tr>
+<tr>
 <td><code>REGISTRY_<wbr>POLLER_<wbr>ENABLED</code></td>
 <td><code dir="auto">false</code></td>
 <td>Enable the background poller for registries with <code dir="auto">scan_mode=poll</code> or <code dir="auto">scan_mode=both</code>. Requires <code dir="auto">SCANNER_ENABLED=true</code>. Uses leader election so multiple API replicas are safe.</td>
