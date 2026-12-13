@@ -234,6 +234,9 @@ type SBOMVulnEntry struct {
 	// AffectedPackages are the components this finding lands on, carried inline
 	// so the tab's expandable rows need no second request.
 	AffectedPackages []SBOMVulnPackage `json:"affectedPackages"`
+	// Declared is true when every package the finding lands on came from a
+	// registry-attached SBOM, not from OCIDex's scan (ADR-0059 M5).
+	Declared bool `json:"declared,omitempty" doc:"Every affected package was declared by an attached SBOM rather than observed by the scan (ADR-0059)."`
 }
 
 // SBOMVulnPackage is one component a vulnerability affects inside an SBOM.
@@ -249,11 +252,15 @@ type SBOMVulnPackage struct {
 	// MatchedViaSource is true when the finding matched the component's source
 	// package purl rather than its own — an inherited match, not a direct one.
 	MatchedViaSource bool `json:"matchedViaSource"`
+	// DeclaredBy is the attestation source (buildkit, cosign, referrer) of a
+	// package declared by an attached SBOM; absent when the scan observed it.
+	DeclaredBy *string `json:"declaredBy,omitempty" doc:"Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it."`
 }
 
 // SBOMVulnParams filters, sorts and pages ListSBOMVulns.
 type SBOMVulnParams struct {
 	Severity string // empty means every severity
+	Origin   string // OriginDeclared, OriginObserved, or empty for both
 	SortBy   string // one of SBOMVulnSortKeys; empty means the default
 	SortDir  string // "asc" or "desc"; empty means "asc"
 	Limit    int32
@@ -640,6 +647,8 @@ type ArtifactSummary struct {
 	VulnMatched bool `json:"vulnMatched,omitempty" doc:"The counted SBOM was matched against the vulnerability store: an absent vulns then means none known. List responses only."`
 	// CountedSBOM is the SBOM Vulns was counted from. Set by ListArtifacts only.
 	CountedSBOM *CountedSBOM `json:"countedSbom,omitempty" doc:"The SBOM the vulnerability counts come from. List responses only."`
+	// UnidentifiedJavaScript is the counted SBOM's ADR-0059 M6 coverage gap.
+	UnidentifiedJavaScript *UnidentifiedJavaScript `json:"unidentifiedJavaScript,omitempty" doc:"The counted SBOM has bundled JavaScript whose dependencies are unknown (ADR-0059 M6). List responses only."`
 }
 
 // CountedSBOM names the one SBOM a set of counts was taken from: the
@@ -755,6 +764,9 @@ type SBOMDetail struct {
 	// status (e.g. verified -> verification_failed after a trust config change
 	// or registry deletion). Nil when no drift has ever been recorded.
 	ProvenanceDrift *ProvenanceDriftSummary `json:"provenanceDrift,omitempty"`
+	// UnidentifiedJavaScript is set when the scan found bundled JavaScript but
+	// no npm component, so its dependencies are unknown (ADR-0059 M6).
+	UnidentifiedJavaScript *UnidentifiedJavaScript `json:"unidentifiedJavaScript,omitempty" doc:"Bundled JavaScript whose dependencies are unknown (ADR-0059 M6). Absent when not flagged."`
 }
 
 // ProvenanceDriftSummary is the most recent provenance_drift_events row for a SBOM.
@@ -815,7 +827,17 @@ type ComponentSummary struct {
 	MediumCount   int    `json:"mediumCount,omitempty"`
 	LowCount      int    `json:"lowCount,omitempty"`
 	UnknownCount  int    `json:"unknownCount,omitempty"`
+	// DeclaredBy is the attestation source of a package declared by an
+	// attached SBOM; absent when the scan observed it (ADR-0059 M5). Set by
+	// the SBOM package list.
+	DeclaredBy *string `json:"declaredBy,omitempty" doc:"Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it."`
 }
+
+// Finding origins for SBOMVulnParams.Origin (ADR-0059 M5).
+const (
+	OriginDeclared = "declared"
+	OriginObserved = "observed"
+)
 
 // ComponentDetail extends ComponentSummary with full metadata.
 type ComponentDetail struct {

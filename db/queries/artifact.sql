@@ -184,7 +184,10 @@ SELECT a.id, a.type, a.name, a.group_name, a.purl, a.cpe, a.created_at, a.entry_
        COALESCE(vr.architecture, '')::text AS counted_architecture,
        -- Whether the counted SBOM was matched against the vulnerability
        -- store, which tells a zero total's "no findings" from "never scanned".
-       (vr.sbom_id IS NOT NULL AND sbom_vuln_settled(vr.sbom_id))::boolean AS vuln_matched
+       (vr.sbom_id IS NOT NULL AND sbom_vuln_settled(vr.sbom_id))::boolean AS vuln_matched,
+       -- ADR-0059 M6 coverage gap of the same headline SBOM; NULL when not flagged.
+       vr.unidentified_js_files,
+       vr.unidentified_js_bytes
 FROM artifact a
 -- An artifact is visible when any namespace it appears in is, so it can carry
 -- SBOMs from a namespace the viewer cannot see. Every SBOM read below is
@@ -201,6 +204,7 @@ LEFT JOIN sbom s ON s.artifact_id = a.id
 -- back to an older SBOM that has one.
 LEFT JOIN LATERAL (
     SELECT h.id AS sbom_id, hs.subject_version, sbom_architecture(h.id) AS architecture,
+           hs.unidentified_js_files, hs.unidentified_js_bytes,
            r.critical, r.high, r.medium, r.low, r.unknown, r.fixable,
            (r.critical + r.high + r.medium + r.low + r.unknown)::bigint AS total
     FROM (SELECT artifact_headline_sbom(a.id, sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean) AS id) h
@@ -230,7 +234,8 @@ WHERE (sqlc.narg('type')::text IS NULL OR a.type = sqlc.narg('type'))
     OR (a.name, a.type, a.id) > (sqlc.narg('cursor_name')::text, sqlc.narg('cursor_type')::text, sqlc.narg('cursor_id')::uuid)
   )
 GROUP BY a.id, vr.sbom_id, vr.subject_version, vr.architecture,
-         vr.critical, vr.high, vr.medium, vr.low, vr.unknown, vr.fixable, vr.total
+         vr.critical, vr.high, vr.medium, vr.low, vr.unknown, vr.fixable, vr.total,
+         vr.unidentified_js_files, vr.unidentified_js_bytes
 -- Two orderings in one query. The severity keys are wrapped in a CASE that
 -- collapses to NULL when @sort_severity is false, which makes every row tie on
 -- them and hands the decision to the trailing (name, type, id) — the default

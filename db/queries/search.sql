@@ -9,6 +9,7 @@ SELECT id FROM sbom WHERE namespace_id = @namespace_id::uuid AND digest = @diges
 -- an SBOM with no source.
 SELECT s.id, s.serial_number, s.spec_version, s.version, s.artifact_id, s.subject_version,
        s.digest, s.created_at, s.namespace_id, s.source_id, s.index_digest,
+       s.unidentified_js_files, s.unidentified_js_bytes,
        COALESCE(src.kind, '')::text AS source_kind
 FROM sbom s
 LEFT JOIN source src ON src.id = s.source_id
@@ -300,7 +301,7 @@ WITH scope AS (
     FROM findings f
     GROUP BY f.purl
 )
-SELECT c.id, c.bom_ref, c.type, c.name, c.group_name, c.version, c.purl
+SELECT c.id, c.bom_ref, c.type, c.name, c.group_name, c.version, c.purl, c.found_by
 FROM component c
 LEFT JOIN sev ON sev.purl = c.purl
 WHERE c.sbom_id = @sbom_id

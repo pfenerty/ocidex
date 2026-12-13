@@ -331,6 +331,7 @@ func (s *sbomService) ingest(ctx context.Context, bom *cdx.BOM, rawJSON []byte, 
 		return pgtype.UUID{}, err
 	}
 
+	jsFiles, jsBytes := unidentifiedJavaScriptColumns(unidentifiedJavaScriptFromBOM(bom))
 	sbomRow, err := q.InsertSBOM(ctx, repository.InsertSBOMParams{
 		SerialNumber:   textOrNull(bom.SerialNumber),
 		SpecVersion:    bom.SpecVersion.String(),
@@ -343,6 +344,9 @@ func (s *sbomService) ingest(ctx context.Context, bom *cdx.BOM, rawJSON []byte, 
 		SourceID:       sourceID,
 		Flavor:         pgtype.Text{String: flavor, Valid: true},
 		IndexDigest:    pgtype.Text{String: params.IndexDigest, Valid: params.IndexDigest != ""},
+		// ADR-0059 M6, copied out of raw_bom so list views need not read it.
+		UnidentifiedJsFiles: jsFiles,
+		UnidentifiedJsBytes: jsBytes,
 	})
 	if err != nil {
 		return s.insertSBOMConflict(ctx, tx, namespaceID, bom, params, err)

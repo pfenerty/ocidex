@@ -81,7 +81,8 @@ func (s *searchService) getSBOM(ctx context.Context, id pgtype.UUID, includeRaw 
 			CreatedAt:      row.CreatedAt.Time,
 			ComponentCount: count,
 		},
-		PackageCount: pkgCount,
+		PackageCount:           pkgCount,
+		UnidentifiedJavaScript: unidentifiedJavaScriptFromColumns(row.UnidentifiedJsFiles, row.UnidentifiedJsBytes),
 	}
 
 	if includeRaw {
@@ -461,9 +462,11 @@ func (s *searchService) ListSBOMVulns(ctx context.Context, sbomIDStr string, par
 	limit, offset := clampPage(params.Limit, params.Offset)
 	severity := optionalText(params.Severity)
 
+	declared := originFilter(params.Origin)
 	total, err := q.CountSBOMVulns(ctx, repository.CountSBOMVulnsParams{
 		SbomID:   sbomID,
 		Severity: severity,
+		Declared: declared,
 	})
 	if err != nil {
 		return PagedResult[SBOMVulnEntry]{}, fmt.Errorf("counting sbom vulnerabilities: %w", err)
@@ -473,6 +476,7 @@ func (s *searchService) ListSBOMVulns(ctx context.Context, sbomIDStr string, par
 	rows, err := q.ListSBOMVulns(ctx, repository.ListSBOMVulnsParams{
 		SbomID:   sbomID,
 		Severity: severity,
+		Declared: declared,
 		SortBy:   sortBy,
 		SortDir:  sortDir,
 		Limit:    pgtype.Int4{Int32: limit, Valid: true},
@@ -493,6 +497,7 @@ func (s *searchService) ListSBOMVulns(ctx context.Context, sbomIDStr string, par
 			CvssScore:            float4ToPtr(r.CvssScore),
 			AffectedPackageCount: r.AffectedPackageCount,
 			AffectedPackages:     []SBOMVulnPackage{},
+			Declared:             r.Declared,
 		}
 		if r.Summary.Valid {
 			e.Summary = &r.Summary.String
@@ -526,6 +531,7 @@ func attachSBOMVulnPackages(ctx context.Context, q *repository.Queries, sbomID p
 			Purl:             r.Purl,
 			Name:             r.Name,
 			MatchedViaSource: r.MatchedViaSource.Bool,
+			DeclaredBy:       declaredBy(pgtype.Text{String: r.DeclaredFoundBy, Valid: r.DeclaredFoundBy != ""}),
 		}
 		if r.GroupName.Valid {
 			p.Group = &r.GroupName.String
@@ -922,7 +928,9 @@ func (s *searchService) ListSBOMComponentsPage(ctx context.Context, sbomIDStr st
 
 	items := make([]ComponentSummary, 0, len(rows))
 	for _, c := range rows {
-		items = append(items, toComponentSummary(c.ID, sbomID, c.BomRef, c.Type, c.Name, c.GroupName, c.Version, c.Purl))
+		item := toComponentSummary(c.ID, sbomID, c.BomRef, c.Type, c.Name, c.GroupName, c.Version, c.Purl)
+		item.DeclaredBy = declaredBy(c.FoundBy)
+		items = append(items, item)
 	}
 
 	if err := decorateComponentVulns(ctx, q, sbomID, items); err != nil {
@@ -930,4 +938,16 @@ func (s *searchService) ListSBOMComponentsPage(ctx context.Context, sbomIDStr st
 	}
 
 	return CursorPage[ComponentSummary]{Data: items, HasMore: hasMore}, nil
+}
+
+// originFilter maps SBOMVulnParams.Origin onto the queries' declared filter:
+// NULL for both origins.
+func originFilter(origin string) pgtype.Bool {
+	switch origin {
+	case OriginDeclared:
+		return pgtype.Bool{Bool: true, Valid: true}
+	case OriginObserved:
+		return pgtype.Bool{Bool: false, Valid: true}
+	}
+	return pgtype.Bool{}
 }

@@ -259,23 +259,26 @@ func (q *Queries) InsertExternalReference(ctx context.Context, arg InsertExterna
 }
 
 const insertSBOM = `-- name: InsertSBOM :one
-INSERT INTO sbom (serial_number, spec_version, version, raw_bom, artifact_id, subject_version, digest, namespace_id, source_id, flavor, index_digest)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+INSERT INTO sbom (serial_number, spec_version, version, raw_bom, artifact_id, subject_version, digest, namespace_id, source_id, flavor, index_digest,
+                  unidentified_js_files, unidentified_js_bytes)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 RETURNING id, serial_number, spec_version, version, created_at
 `
 
 type InsertSBOMParams struct {
-	SerialNumber   pgtype.Text `json:"serial_number"`
-	SpecVersion    string      `json:"spec_version"`
-	Version        int32       `json:"version"`
-	RawBom         []byte      `json:"raw_bom"`
-	ArtifactID     pgtype.UUID `json:"artifact_id"`
-	SubjectVersion pgtype.Text `json:"subject_version"`
-	Digest         pgtype.Text `json:"digest"`
-	NamespaceID    pgtype.UUID `json:"namespace_id"`
-	SourceID       pgtype.UUID `json:"source_id"`
-	Flavor         pgtype.Text `json:"flavor"`
-	IndexDigest    pgtype.Text `json:"index_digest"`
+	SerialNumber        pgtype.Text `json:"serial_number"`
+	SpecVersion         string      `json:"spec_version"`
+	Version             int32       `json:"version"`
+	RawBom              []byte      `json:"raw_bom"`
+	ArtifactID          pgtype.UUID `json:"artifact_id"`
+	SubjectVersion      pgtype.Text `json:"subject_version"`
+	Digest              pgtype.Text `json:"digest"`
+	NamespaceID         pgtype.UUID `json:"namespace_id"`
+	SourceID            pgtype.UUID `json:"source_id"`
+	Flavor              pgtype.Text `json:"flavor"`
+	IndexDigest         pgtype.Text `json:"index_digest"`
+	UnidentifiedJsFiles pgtype.Int4 `json:"unidentified_js_files"`
+	UnidentifiedJsBytes pgtype.Int8 `json:"unidentified_js_bytes"`
 }
 
 type InsertSBOMRow struct {
@@ -299,6 +302,8 @@ func (q *Queries) InsertSBOM(ctx context.Context, arg InsertSBOMParams) (InsertS
 		arg.SourceID,
 		arg.Flavor,
 		arg.IndexDigest,
+		arg.UnidentifiedJsFiles,
+		arg.UnidentifiedJsBytes,
 	)
 	var i InsertSBOMRow
 	err := row.Scan(

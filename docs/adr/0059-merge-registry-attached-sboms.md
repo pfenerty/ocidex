@@ -1,5 +1,5 @@
 ---
-status: "proposed"
+status: "accepted"
 date: 2026-12-06
 decision-makers: Patrick Fenerty
 ---
@@ -28,9 +28,8 @@ webpack, esbuild or rollup and served as static files has the same gap, and the 
 like a correct empty one. Vulnerability matching (ADR-049) never sees those packages.
 
 The build knew them. BuildKit can attach an SBOM attestation to the image it pushes
-(`--attest type=sbom`). With `BUILDKIT_SBOM_SCAN_STAGE`, that attestation also covers build
-stages, where `package-lock.json` still exists. Docker Official Images publish these
-attestations, and so do many other projects. `cosign attest --type spdxjson|cyclonedx` and
+(`--attest type=sbom`). Docker Official Images publish these attestations, and so do many
+other projects. `cosign attest --type spdxjson|cyclonedx` and
 OCI 1.1 referrers (`oras attach`) carry SBOMs the same way. OCIDex skips all of them today:
 the catalog walk drops attestation manifests (`internal/scanner/catalog.go`), and the
 provenance enricher (ADR-0032) reads attestations only for signing and SLSA provenance.
@@ -100,24 +99,27 @@ purl type, namespace, name and version, ignoring qualifiers. When both have it, 
 copy is kept, because it carries layer and file evidence (ADR-0034) and the attestation's
 copy does not. Packages without a purl are not merged.
 
-### Rule M4: shipped vs build-stage documents
+### Rule M4: build-stage documents are never merged
 
-A BuildKit final-stage document describes the image. All of its packages are eligible.
+A BuildKit final-stage document (SPDX name `sbom`) describes the image. All of its packages
+are eligible.
 
-A build-stage document (from `BUILDKIT_SBOM_SCAN_STAGE`) describes a filesystem that does not
-ship. From it, only packages of ecosystems that are bundled into the output are merged.
-Initially that is purl type `npm`, as found by lockfile catalogers, so devDependencies are
-already excluded. OS packages and binaries from build stages are never merged: they belong
-to the builder image. Supporting another ecosystem means extending this list on purpose,
-not by default.
+A build-stage document (from `BUILDKIT_SBOM_SCAN_STAGE`, SPDX name `sbom-<stage>`) is never
+merged. It is an installed-package scan of a filesystem that does not ship: it lists
+devDependencies, the builder image's own tools and OS packages, and no lockfile view (see
+"Spike findings"). Nothing in it says which packages a bundle kept, so no filter on it can
+meet the "report what ships" driver. The scanner recognises such documents and skips them
+without recording an error.
 
 Referrer and cosign documents carry no stage information and are treated as final-stage
-documents.
+documents. A producer that bundles dependencies declares them by attaching an SBOM of its
+production lockfile (for npm, `syft scan file:package-lock.json`, which omits
+devDependencies) with `cosign attest` or `oras attach`. ocidex-web does this.
 
 ### Rule M5: provenance of merged components
 
 Every merged package gets `syft:package:foundBy = attestation:<source>`, where `<source>` is
-`buildkit`, `buildkit-stage`, `cosign` or `referrer`. It also gets
+`buildkit`, `cosign` or `referrer`. It also gets
 `ocidex:attestation:digest`, the digest of the manifest or layer it came from. `found_by`
 is already stored and shown (ADR-0034, cataloger confidence), so components the producer
 declared stay distinguishable from components OCIDex observed, without a schema change.
@@ -156,7 +158,9 @@ components visible as declared.
 * Good, because the remaining gap is visible (M6) instead of looking like a clean result.
 * Bad, because coverage depends on producers. An image built without an attestation still
   shows no npm components, only the M6 flag.
-* Bad, because a build-stage lockfile lists production dependencies, not what the bundler
+* Bad, because BuildKit's stage scanning, the one producer-side mechanism that needs no
+  extra build step, is unusable (M4). A bundling producer has to attach a lockfile SBOM.
+* Bad, because a production lockfile lists declared dependencies, not what the bundler
   kept after tree-shaking. A package that is declared but never imported shows up anyway.
   This errs toward over-reporting, which is the safer side for vulnerability matching.
 * Bad, because each scan makes extra registry requests: one index read (usually cached
@@ -168,12 +172,12 @@ components visible as declared.
 ### Confirmation
 
 * Unit tests per rule: M3 dedupe (the scan's copy wins and qualifiers are ignored), M4
-  stage filtering, M5 properties, M6 thresholds, M7 each failure reason.
+  build-stage documents skipped, M5 properties, M6 thresholds, M7 each failure reason.
 * An integration test (testcontainers, zot) pushes an index with a BuildKit-style
   attestation manifest and a cosign `.att`, scans it, and asserts the merged npm components
   and their `found_by`.
 * A live check, as the registry gotcha in CLAUDE.md requires: `ghcr.io/pfenerty/ocidex-web`,
-  built with an SBOM attestation, shows its six bundled npm packages, and one Docker Official
+  with its lockfile SBOM attached, shows its bundled npm packages, and one Docker Official
   Image with attestations is scanned and compared against `docker buildx imagetools inspect`.
 
 ## Pros and Cons of the Options
@@ -184,7 +188,7 @@ components visible as declared.
   recover.
 * Good, because it relies on an existing ecosystem convention rather than one made up for
   OCIDex.
-* Bad, because it depends on the producer and their build-stage precision (see
+* Bad, because it depends on the producer and their lockfile precision (see
   Consequences).
 
 ### Fingerprint bundles against a corpus of published npm packages
@@ -217,6 +221,39 @@ components visible as declared.
 * Good, because syft's existing `javascript-package-cataloger` picks them up unchanged.
 * Bad, because every image has to adopt an OCIDex-specific build step. It does nothing for
   third-party images and fails the first driver. It was tried on ocidex-web and reverted.
+
+## Spike findings (ocidex-q2kk.1)
+
+Measured 2026-12-06 with buildx (BuildKit v0.35.1, syft v1.57.2 scanner), building
+`docker/web/Dockerfile` with `--attest type=sbom` and `ARG BUILDKIT_SBOM_SCAN_STAGE=true` in the
+build stage, exported as an OCI layout:
+
+* **M1 holds.** The index has the platform manifest plus one entry annotated
+  `vnd.docker.reference.type: attestation-manifest`, `vnd.docker.reference.digest: <D>`,
+  platform `unknown/unknown`. That manifest has `artifactType:
+  application/vnd.docker.attestation.manifest.v1+json`, an OCI `subject` pointing at `D`, and
+  one `application/vnd.in-toto+json` layer per document, annotated
+  `in-toto.io/predicate-type`. `docker.io/library/redis:7-alpine` has the same shape, without
+  `artifactType`, and one SPDX layer (no stage document) plus SLSA provenance v0.2.
+* **The in-toto `subject` is empty** (`[]`) in BuildKit statements. The link to `D` lives only
+  in the index annotation and the manifest's OCI `subject`, so discovery must not rely on the
+  statement subject.
+* **Final vs stage documents differ only inside the predicate.** Both layers carry identical
+  annotations. The final document is named `sbom` (namespace
+  `https://anchore.com/syft/dir/sbom-<uuid>`, creators include `Tool: buildkit-v…`); a stage
+  document is named `sbom-<stage>` (here `sbom-build`). SPDX 2.3 JSON in both cases.
+* **M4's premise is wrong.** The stage document is not built from the lockfile. syft catalogs
+  the stage filesystem with installed-package catalogers, so it lists every package in
+  `/app/node_modules` (292 npm packages, including devDependencies such as `vite`), the
+  builder image's own npm and node-gyp under `/usr/lib/node_modules` (163 more npm packages,
+  also reported through Wolfi's `/var/lib/db/sbom` files), plus cargo, apk and other builder
+  contents (2068 packages in all). `package-lock.json` is never read. Merging "npm packages
+  from build-stage documents" would report ~455 npm components for ocidex-web, against the
+  10 production packages (`syft scan file:web/package-lock.json` lists exactly those) that
+  the bundle can contain. The final-stage document has no npm packages, as expected.
+
+Decided in ocidex-q2kk.9: build-stage documents are never merged (M4), and ocidex-web
+attaches a production-lockfile SBOM instead.
 
 ## More Information
 

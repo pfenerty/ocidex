@@ -44,6 +44,14 @@ Open a version to see one SBOM:
 | **Vulnerabilities** | The advisories affecting this SBOM's packages. |
 | **Raw** | The CycloneDX document exactly as it was ingested. |
 
+### Declared packages
+
+A package marked **declared** came from an SBOM attached to the image in the registry, not from
+OCIDex's own scan. Hover the mark to see which attachment declared it. Declared packages are matched
+against vulnerabilities like any other, and the SBOM's **Vulnerabilities** tab can show
+**Observed** or **Declared** findings on their own. See [Bundled
+dependencies](/guides/use/add-sboms/#bundled-dependencies).
+
 ## Packages
 
 **Components** searches packages across every SBOM you can see, by name, type or ecosystem. A

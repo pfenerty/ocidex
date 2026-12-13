@@ -1,9 +1,11 @@
 import * as path from "path";
-import { ChainsImage, Task, Workspace, ScriptInput, scriptFromFile, nu, PAC_PARAMS } from "@tektonic-ci/core";
+import { ChainsImage, Task, TaskStepSpec, Workspace, ScriptInput, scriptFromFile, nu, PAC_PARAMS } from "@tektonic-ci/core";
 import {
   statusReporter,
   dockerConfigVolume,
   baseImage,
+  syftImage,
+  orasImage,
   buildkitCacheWs,
   buildkitReleaseCacheWs,
   sourceWs,
@@ -54,6 +56,7 @@ function buildImageTask(
   script: ScriptInput,
   imageEnv: EnvVar[],
   cacheWs: Workspace,
+  extraSteps: (chains: ChainsImage) => TaskStepSpec[] = () => [],
 ): Task {
   const chains = new ChainsImage({ name: imageName });
   const buildkitRoot = `${cacheWs.path}/root`;
@@ -197,8 +200,92 @@ with-env {TZ: "UTC"} {
         onError: "continue",
         script,
       },
+      ...extraSteps(chains),
     ],
   });
+}
+
+// Where the web lockfile SBOM is written between the two steps below. In the workspace
+// (steps share no /tmp) but outside .buildctx, so it never perturbs the build context.
+const lockfileSbom = ".web-lockfile.cdx.json";
+const cyclonedxType = "application/vnd.cyclonedx+json";
+
+// ADR-0059 M4: the web image's npm dependencies are minified into one Vite chunk, so no
+// scan of the image can see them, and BuildKit's build-stage SBOM lists devDependencies
+// and the builder's own tools. The producer declares them instead: an SBOM of the
+// production lockfile (syft's lockfile cataloger omits devDependencies), attached to the
+// pushed index as an OCI referrer. OCIDex's scanner merges it (found_by
+// attestation:referrer). No signature: attaching needs the same push access that
+// already controls the image (ADR-0059 M8), and the image digest is unchanged, so
+// Chains' signing still covers it.
+//
+// Both steps skip cleanly when build-and-push produced no digest (its own failure is
+// already reported). A genuine failure prints a WARNING and does not raise: a raised error
+// lands in the task's exit code, failing image-build-web and skipping every image after it
+// in the serial chain, for an image that is already published. The gap stays visible in
+// OCIDex itself, which flags the image's bundled JavaScript as unidentified (M6).
+function lockfileSbomSteps(chains: ChainsImage): TaskStepSpec[] {
+  const readDigest = `
+let digest = (try { open --raw "${chains.digestPath}" | str trim } catch { "" })
+if ($digest | is-empty) {
+  print "no image digest: build-and-push failed, skipping"
+  return
+}`;
+  return [
+    {
+      name: "lockfile-sbom",
+      image: syftImage,
+      workingDir: sourceWs.path,
+      computeResources: {
+        requests: { cpu: "50m", memory: "128Mi" },
+        limits: { cpu: "500m", memory: "512Mi" },
+      },
+      onError: "continue",
+      script: nu`
+rm --force ${lockfileSbom}
+${readDigest}
+try {
+  ^syft scan file:.buildctx/web/package-lock.json -o $"cyclonedx-json=${lockfileSbom}"
+  print $"wrote ${lockfileSbom}: (open ${lockfileSbom} | get components | length) components"
+} catch { |e|
+  print $"WARNING: lockfile SBOM not generated: ($e.msg)"
+}
+`,
+    },
+    {
+      name: "attach-lockfile-sbom",
+      image: orasImage,
+      workingDir: sourceWs.path,
+      computeResources: {
+        requests: { cpu: "25m", memory: "64Mi" },
+        limits: { cpu: "200m", memory: "256Mi" },
+      },
+      env: [{ name: "IMAGE", value: "ghcr.io/pfenerty/ocidex-web" }],
+      volumeMounts: [
+        {
+          name: "docker-config",
+          mountPath: "/tmp/docker-auth/config.json",
+          subPath: ".dockerconfigjson",
+          readOnly: true,
+        },
+      ],
+      onError: "continue",
+      script: nu`
+${readDigest}
+if not ("${lockfileSbom}" | path exists) {
+  print "WARNING: no lockfile SBOM to attach"
+  return
+}
+let subject = $"($env.IMAGE)@($digest)"
+try {
+  ^oras attach --registry-config /tmp/docker-auth/config.json --artifact-type ${cyclonedxType} $subject $"${lockfileSbom}:${cyclonedxType}"
+  ^oras discover --registry-config /tmp/docker-auth/config.json --format tree $subject
+} catch { |e|
+  print $"WARNING: lockfile SBOM not attached to ($subject): ($e.msg)"
+}
+`,
+    },
+  ];
 }
 
 // Per-image env consumed by build.sh / release.sh. TARGET is omitted for images
@@ -259,7 +346,14 @@ const imageSpecs: ImageSpec[] = [
 // builder image's GOCACHE never pointed at the cache mount (ocidex-2j2).
 function imageTasks(taskPrefix: string, script: ScriptInput, cacheWs: Workspace): Task[] {
   return imageSpecs.map(([name, dockerfile, title, description, target]) =>
-    buildImageTask(`${taskPrefix}-${name}`, name, script, imageEnv(name, dockerfile, title, description, target), cacheWs),
+    buildImageTask(
+      `${taskPrefix}-${name}`,
+      name,
+      script,
+      imageEnv(name, dockerfile, title, description, target),
+      cacheWs,
+      name === "web" ? lockfileSbomSteps : undefined,
+    ),
   );
 }
 

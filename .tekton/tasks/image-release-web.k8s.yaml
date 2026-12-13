@@ -379,6 +379,109 @@ spec:
           subPath: .dockerconfigjson
       workingDir: $(workspaces.workspace.path)
     - computeResources:
+        limits:
+          cpu: 500m
+          memory: 512Mi
+        requests:
+          cpu: 50m
+          memory: 128Mi
+      image: ghcr.io/pfenerty/apko-cicd/syft:1.57.2
+      name: lockfile-sbom
+      onError: continue
+      script: |-
+        #!/usr/bin/env nu
+        def log [msg: string] { print $"[(date now | format date '%H:%M:%S')] ($msg)" }
+        if not ("/tekton/home/.exit-code" | path exists) { try { "0" | save -f /tekton/home/.exit-code } }
+        try { ^chmod 0666 /tekton/home/.exit-code }
+        def main [] {
+        rm --force .web-lockfile.cdx.json
+
+        let digest = (try { open --raw "$(results.web-IMAGE_DIGEST.path)" | str trim } catch { "" })
+        if ($digest | is-empty) {
+          print "no image digest: build-and-push failed, skipping"
+          return
+        }
+        try {
+          ^syft scan file:.buildctx/web/package-lock.json -o $"cyclonedx-json=.web-lockfile.cdx.json"
+          print $"wrote .web-lockfile.cdx.json: (open .web-lockfile.cdx.json | get components | length) components"
+        } catch { |e|
+          print $"WARNING: lockfile SBOM not generated: ($e.msg)"
+        }
+        }
+        if ($env.TEKTONIC_OUTPUT_CAPTURED? | is-empty) {
+          try { "" | save -f /tekton/home/.step-output-lockfile-sbom }
+          try { ^chmod 0666 /tekton/home/.step-output-lockfile-sbom }
+          let rc = (with-env {TEKTONIC_OUTPUT_CAPTURED: "1"} { ^$nu.current-exe $env.CURRENT_FILE o+e>| tee { print -n -r } | tee { save -f /tekton/home/.step-output-lockfile-sbom } | complete | get exit_code })
+          try {
+            let b = (open --raw /tekton/home/.step-output-lockfile-sbom | into binary)
+            if ($b | bytes length) > 60000 { $b | bytes at (-60000).. | save -f /tekton/home/.step-output-lockfile-sbom }
+          }
+          exit $rc
+        }
+        let __tek_rc = (try { main; 0 } catch { |e| print $"error [image-release-web/lockfile-sbom]: ($e.msg)"; 1 })
+        let __tek_prev = (try { open --raw /tekton/home/.exit-code | str trim | into int } catch { 0 })
+        let __tek_worst = ([$__tek_prev $__tek_rc] | math max)
+        $"($__tek_worst)" | save -f /tekton/home/.exit-code
+        exit $__tek_rc
+      workingDir: $(workspaces.workspace.path)
+    - computeResources:
+        limits:
+          cpu: 200m
+          memory: 256Mi
+        requests:
+          cpu: 25m
+          memory: 64Mi
+      env:
+        - name: IMAGE
+          value: ghcr.io/pfenerty/ocidex-web
+      image: ghcr.io/pfenerty/apko-cicd/oras:1.4.0
+      name: attach-lockfile-sbom
+      onError: continue
+      script: |-
+        #!/usr/bin/env nu
+        def log [msg: string] { print $"[(date now | format date '%H:%M:%S')] ($msg)" }
+        if not ("/tekton/home/.exit-code" | path exists) { try { "0" | save -f /tekton/home/.exit-code } }
+        try { ^chmod 0666 /tekton/home/.exit-code }
+        def main [] {
+        let digest = (try { open --raw "$(results.web-IMAGE_DIGEST.path)" | str trim } catch { "" })
+        if ($digest | is-empty) {
+          print "no image digest: build-and-push failed, skipping"
+          return
+        }
+        if not (".web-lockfile.cdx.json" | path exists) {
+          print "WARNING: no lockfile SBOM to attach"
+          return
+        }
+        let subject = $"($env.IMAGE)@($digest)"
+        try {
+          ^oras attach --registry-config /tmp/docker-auth/config.json --artifact-type application/vnd.cyclonedx+json $subject $".web-lockfile.cdx.json:application/vnd.cyclonedx+json"
+          ^oras discover --registry-config /tmp/docker-auth/config.json --format tree $subject
+        } catch { |e|
+          print $"WARNING: lockfile SBOM not attached to ($subject): ($e.msg)"
+        }
+        }
+        if ($env.TEKTONIC_OUTPUT_CAPTURED? | is-empty) {
+          try { "" | save -f /tekton/home/.step-output-attach-lockfile-sbom }
+          try { ^chmod 0666 /tekton/home/.step-output-attach-lockfile-sbom }
+          let rc = (with-env {TEKTONIC_OUTPUT_CAPTURED: "1"} { ^$nu.current-exe $env.CURRENT_FILE o+e>| tee { print -n -r } | tee { save -f /tekton/home/.step-output-attach-lockfile-sbom } | complete | get exit_code })
+          try {
+            let b = (open --raw /tekton/home/.step-output-attach-lockfile-sbom | into binary)
+            if ($b | bytes length) > 60000 { $b | bytes at (-60000).. | save -f /tekton/home/.step-output-attach-lockfile-sbom }
+          }
+          exit $rc
+        }
+        let __tek_rc = (try { main; 0 } catch { |e| print $"error [image-release-web/attach-lockfile-sbom]: ($e.msg)"; 1 })
+        let __tek_prev = (try { open --raw /tekton/home/.exit-code | str trim | into int } catch { 0 })
+        let __tek_worst = ([$__tek_prev $__tek_rc] | math max)
+        $"($__tek_worst)" | save -f /tekton/home/.exit-code
+        exit $__tek_rc
+      volumeMounts:
+        - mountPath: /tmp/docker-auth/config.json
+          name: docker-config
+          readOnly: true
+          subPath: .dockerconfigjson
+      workingDir: $(workspaces.workspace.path)
+    - computeResources:
         requests:
           cpu: 10m
       env:
@@ -461,7 +564,7 @@ spec:
         }
 
         let contract_code = (try { open --raw /tekton/home/.exit-code | str trim | into int } catch { 1 })
-        let step_codes = ([{ name: "prepare-buildkit-root", path: "/tekton/steps/step-prepare-buildkit-root/exitCode", out: "/tekton/home/.step-output-prepare-buildkit-root" } { name: "prepare-build-context", path: "/tekton/steps/step-prepare-build-context/exitCode", out: "/tekton/home/.step-output-prepare-build-context" } { name: "build-and-push", path: "/tekton/steps/step-build-and-push/exitCode", out: "/tekton/home/.step-output-build-and-push" }] | each { |s|
+        let step_codes = ([{ name: "prepare-buildkit-root", path: "/tekton/steps/step-prepare-buildkit-root/exitCode", out: "/tekton/home/.step-output-prepare-buildkit-root" } { name: "prepare-build-context", path: "/tekton/steps/step-prepare-build-context/exitCode", out: "/tekton/home/.step-output-prepare-build-context" } { name: "build-and-push", path: "/tekton/steps/step-build-and-push/exitCode", out: "/tekton/home/.step-output-build-and-push" } { name: "lockfile-sbom", path: "/tekton/steps/step-lockfile-sbom/exitCode", out: "/tekton/home/.step-output-lockfile-sbom" } { name: "attach-lockfile-sbom", path: "/tekton/steps/step-attach-lockfile-sbom/exitCode", out: "/tekton/home/.step-output-attach-lockfile-sbom" }] | each { |s|
           let ran = ($s.path | path exists)
           { name: $s.name, ran: $ran, out: $s.out, code: (if $ran { try { open --raw $s.path | str trim | into int } catch { 0 } } else { 0 }) }
         })

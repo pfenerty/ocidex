@@ -102,6 +102,15 @@ Flow:
 
 `Architecture` and `BuildDate` from the `ScanRequest` are passed directly as `IngestParams`. If they are empty (webhook path), the service falls through to BOM property extraction.
 
+#### Registry-attached SBOMs (ADR-0059)
+
+Step 1 is more than the syft run. `SyftScanner.Scan` (`internal/scanner/engine/syft.go`) also reads the SBOMs attached to the image and merges their packages into syft's result before encoding, so the scan still produces one document:
+
+- **Discovery** (`attestation.go`): BuildKit attestation manifests in the index whose `vnd.docker.reference.digest` is the scanned digest (needs `IndexDigest`), then OCI referrers or the cosign `.att` tag of both the digest and the index. Build-stage BuildKit documents (SPDX name `sbom-<stage>`) are skipped (M4).
+- **Merge** (`merge.go`): a package is added only when the scan has no package with the same purl type/namespace/name/version, qualifiers ignored; the scan's copy wins. Packages without a purl are dropped. Merged packages get `syft:package:foundBy = attestation:<buildkit|cosign|referrer>` and `ocidex:attestation:digest`, so they ingest with `component.found_by` set and read back as **declared** (`component_is_declared()`, `service.declaredBy`).
+- **Coverage flag** (`coverage.go`): after the merge, JavaScript files of 16 KiB or more outside every npm package, in a result with no npm package, become the metadata property `ocidex:coverage:unidentified-javascript` = `{"files":N,"bytes":B}`. Ingest copies it into `sbom.unidentified_js_files` / `unidentified_js_bytes`.
+- **Failures**: a fetch, decode, size (64 MiB, `SCANNER_ATTESTATION_MAX_BYTES`) or format failure is logged, counted in `ocidex_scan_attestation_errors_total{reason}` and recorded as the property `ocidex:attestation:error`. It never fails the scan.
+
 ---
 
 ### Path E: Outbox-pattern scan pipeline (Postgres-as-queue)

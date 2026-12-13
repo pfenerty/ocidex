@@ -38,6 +38,44 @@ Save, then choose **Scan** on the registry's row to start now rather than waitin
 Each selected image is pulled, scanned with syft and ingested, one SBOM per platform. Follow
 progress on the **Jobs** page (admins) or wait for the artifacts to appear.
 
+### Bundled dependencies
+
+A scan finds packages by what is left on the image's disk: package databases and lockfiles.
+Dependencies compiled into one file leave nothing behind. A web app's npm packages, minified into
+a single JavaScript bundle, are invisible to any image scan.
+
+So each scan also reads the SBOMs attached to the image in the registry, and adds their packages to
+its own:
+
+| Attached as | How it gets there |
+| --- | --- |
+| A BuildKit attestation | `docker buildx build --attest type=sbom` |
+| A cosign attestation | `cosign attest --type cyclonedx` (or `spdxjson`) |
+| An OCI referrer | `oras attach --artifact-type application/vnd.cyclonedx+json` (or `application/spdx+json`) |
+
+The scan's own findings always win. An attached SBOM only adds packages the scan didn't find; it
+never replaces or removes one. Packages it adds are marked **declared**, because they are what the
+image's builder claims, not what OCIDex saw. See [Declared packages](/guides/use/browse/#declared-packages).
+
+BuildKit's build-stage SBOMs (`BUILDKIT_SBOM_SCAN_STAGE`) are ignored. They describe the build
+environment: dev dependencies and the builder's own tools, not what ships.
+
+To declare the npm packages of an app you bundle, attach an SBOM of its production lockfile after
+pushing the image. `syft` leaves dev dependencies out of a lockfile scan:
+
+```sh
+syft scan file:package-lock.json -o cyclonedx-json=sbom.cdx.json
+oras attach --artifact-type application/vnd.cyclonedx+json \
+  registry.example.com/team/web@sha256:<digest> sbom.cdx.json:application/vnd.cyclonedx+json
+```
+
+When an image has large JavaScript files that belong to no npm package, and no npm package at all,
+OCIDex flags it as **bundled JavaScript, dependencies unknown**: on the artifact list and on the
+SBOM's Packages tile. Its vulnerability counts are missing whatever that JavaScript bundles.
+
+An attached SBOM that can't be read never fails the scan. The scan records why in the SBOM's
+`ocidex:attestation:error` property.
+
 ### Webhooks
 
 In **Webhook** or **Both** mode, the registry tells OCIDex when something is pushed, so new

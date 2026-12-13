@@ -170,6 +170,7 @@ func (h *Handler) ListSBOMVulns(ctx context.Context, in *ListSBOMVulnsInput) (*L
 
 	result, err := h.sbomQueries.ListSBOMVulns(ctx, id, service.SBOMVulnParams{
 		Severity: in.Severity,
+		Origin:   in.Origin,
 		SortBy:   in.Sort,
 		SortDir:  in.Dir,
 		Limit:    in.Limit,

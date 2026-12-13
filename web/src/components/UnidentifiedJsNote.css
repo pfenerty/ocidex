@@ -1,0 +1,19 @@
+/*
+ * ADR-0059 M6 caveat. On a line of its own under the value it qualifies (a
+ * package count, a vulnerability count), so it reads as a note on that value
+ * rather than as a second value beside it.
+ */
+.unidentified-js {
+    display: block;
+    margin-top: 0.25rem;
+    white-space: normal;
+}
+
+/* Badges are nowrap; in a narrow band tile that clipped the text mid-word. */
+.unidentified-js .badge {
+    display: inline;
+    white-space: normal;
+    line-height: 1.6;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}

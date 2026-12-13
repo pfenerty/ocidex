@@ -232,6 +232,10 @@
           "type": {
             "type": "string"
           },
+          "unidentifiedJavaScript": {
+            "$ref": "#/components/schemas/UnidentifiedJavaScript",
+            "description": "The counted SBOM has bundled JavaScript whose dependencies are unknown (ADR-0059 M6). List responses only."
+          },
           "versionCount": {
             "format": "int64",
             "type": "integer"
@@ -393,6 +397,10 @@
           },
           "type": {
             "type": "string"
+          },
+          "unidentifiedJavaScript": {
+            "$ref": "#/components/schemas/UnidentifiedJavaScript",
+            "description": "The counted SBOM has bundled JavaScript whose dependencies are unknown (ADR-0059 M6). List responses only."
           },
           "vulnMatched": {
             "description": "The counted SBOM was matched against the vulnerability store: an absent vulns then means none known. List responses only.",
@@ -1256,6 +1264,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "declaredBy": {
+            "description": "Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it.",
+            "type": "string"
+          },
           "descendantChanges": {
             "$ref": "#/components/schemas/ChangeCounts"
           },
@@ -1435,6 +1447,10 @@
           "criticalCount": {
             "format": "int64",
             "type": "integer"
+          },
+          "declaredBy": {
+            "description": "Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it.",
+            "type": "string"
           },
           "descendantChanges": {
             "$ref": "#/components/schemas/ChangeCounts"
@@ -7213,6 +7229,10 @@
           "sufficient": {
             "type": "boolean"
           },
+          "unidentifiedJavaScript": {
+            "$ref": "#/components/schemas/UnidentifiedJavaScript",
+            "description": "Bundled JavaScript whose dependencies are unknown (ADR-0059 M6). Absent when not flagged."
+          },
           "version": {
             "format": "int32",
             "type": "integer"
@@ -7350,6 +7370,10 @@
             "format": "float",
             "type": "number"
           },
+          "declared": {
+            "description": "Every affected package was declared by an attached SBOM rather than observed by the scan (ADR-0059).",
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -7372,6 +7396,10 @@
       "SBOMVulnPackage": {
         "additionalProperties": false,
         "properties": {
+          "declaredBy": {
+            "description": "Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it.",
+            "type": "string"
+          },
           "fixState": {
             "type": "string"
           },
@@ -7932,6 +7960,26 @@
           "affectedSbomCount",
           "affectedPurlCount",
           "latestAffectedCount"
+        ],
+        "type": "object"
+      },
+      "UnidentifiedJavaScript": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "description": "Total size of the counted files",
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "description": "JavaScript files counted",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "files",
+          "bytes"
         ],
         "type": "object"
       },
@@ -14821,6 +14869,20 @@
                 "MEDIUM",
                 "LOW",
                 "UNKNOWN"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "declared: findings whose every affected package came from a registry-attached SBOM (ADR-0059). observed: findings on at least one package the scan found. Unset means both.",
+            "explode": false,
+            "in": "query",
+            "name": "origin",
+            "schema": {
+              "description": "declared: findings whose every affected package came from a registry-attached SBOM (ADR-0059). observed: findings on at least one package the scan found. Unset means both.",
+              "enum": [
+                "declared",
+                "observed"
               ],
               "type": "string"
             }

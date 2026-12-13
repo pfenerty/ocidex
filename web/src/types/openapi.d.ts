@@ -2229,6 +2229,8 @@ export interface components {
             /** Format: int64 */
             sufficientSbomCount: number;
             type: string;
+            /** @description The counted SBOM has bundled JavaScript whose dependencies are unknown (ADR-0059 M6). List responses only. */
+            unidentifiedJavaScript?: components["schemas"]["UnidentifiedJavaScript"];
             /** Format: int64 */
             versionCount: number;
             /** @description The counted SBOM was matched against the vulnerability store: an absent vulns then means none known. List responses only. */
@@ -2284,6 +2286,8 @@ export interface components {
             /** Format: int64 */
             sufficientSbomCount: number;
             type: string;
+            /** @description The counted SBOM has bundled JavaScript whose dependencies are unknown (ADR-0059 M6). List responses only. */
+            unidentifiedJavaScript?: components["schemas"]["UnidentifiedJavaScript"];
             /** @description The counted SBOM was matched against the vulnerability store: an absent vulns then means none known. List responses only. */
             vulnMatched?: boolean;
             vulns?: components["schemas"]["VulnSummary"];
@@ -2600,6 +2604,8 @@ export interface components {
             cpe?: string;
             /** Format: int64 */
             criticalCount?: number;
+            /** @description Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it. */
+            declaredBy?: string;
             descendantChanges?: components["schemas"]["ChangeCounts"];
             description?: string;
             externalReferences: components["schemas"]["ExternalRefEntry"][] | null;
@@ -2651,6 +2657,8 @@ export interface components {
             bomRef?: string;
             /** Format: int64 */
             criticalCount?: number;
+            /** @description Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it. */
+            declaredBy?: string;
             descendantChanges?: components["schemas"]["ChangeCounts"];
             group?: string;
             /** Format: int64 */
@@ -4848,6 +4856,8 @@ export interface components {
             specVersion: string;
             subjectVersion?: string;
             sufficient: boolean;
+            /** @description Bundled JavaScript whose dependencies are unknown (ADR-0059 M6). Absent when not flagged. */
+            unidentifiedJavaScript?: components["schemas"]["UnidentifiedJavaScript"];
             /** Format: int32 */
             version: number;
             vulnSummary?: components["schemas"]["VulnSummary"];
@@ -4891,11 +4901,15 @@ export interface components {
             canonicalId: string;
             /** Format: float */
             cvssScore?: number;
+            /** @description Every affected package was declared by an attached SBOM rather than observed by the scan (ADR-0059). */
+            declared?: boolean;
             id: string;
             severity: string;
             summary?: string;
         };
         SBOMVulnPackage: {
+            /** @description Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it. */
+            declaredBy?: string;
             fixState?: string;
             fixedVersion?: string;
             group?: string;
@@ -5113,6 +5127,18 @@ export interface components {
             runningPods?: number;
             severity: string;
             summary?: string;
+        };
+        UnidentifiedJavaScript: {
+            /**
+             * Format: int64
+             * @description Total size of the counted files
+             */
+            bytes: number;
+            /**
+             * Format: int32
+             * @description JavaScript files counted
+             */
+            files: number;
         };
         UnknownHostResponse: {
             /** @description Normalized registry host the images in this group name, and the address a registry for it would use */
@@ -9072,6 +9098,8 @@ export interface operations {
             query?: {
                 /** @description Filter by severity */
                 severity?: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "UNKNOWN";
+                /** @description declared: findings whose every affected package came from a registry-attached SBOM (ADR-0059). observed: findings on at least one package the scan found. Unset means both. */
+                origin?: "declared" | "observed";
                 /** @description Column to sort by. Unset means worst first: severity, then CVSS. */
                 sort?: "severity" | "cvssScore" | "affectedPackageCount" | "canonicalId";
                 /** @description Sort direction (default asc). Applies to sort only — with sort unset the worst-first default ordering ignores it. */

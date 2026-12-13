@@ -15,6 +15,7 @@ import { parsePurl } from "~/utils/purl";
 import { Button, Card, Segmented, Tooltip } from "~/components/ui";
 import { componentHref } from "./componentHref";
 import { DependencyTreeView } from "./DependencyTreeView";
+import { DeclaredBadge } from "~/components/DeclaredBadge";
 
 
 /* ------------------------------------------------------------------ */
@@ -156,11 +157,14 @@ export function PackagesTab(props: {
         {
             header: "Name",
             render: (c) => (
-                <ComponentNameCell
-                    name={c.name}
-                    group={c.group}
-                    href={componentHref(c.name, c.group, c.version)}
-                />
+                <>
+                    <ComponentNameCell
+                        name={c.name}
+                        group={c.group}
+                        href={componentHref(c.name, c.group, c.version)}
+                    />
+                    <DeclaredBadge source={c.declaredBy} />
+                </>
             ),
         },
         {

@@ -303,6 +303,7 @@ func (q *Queries) GetLatestSBOMRef(ctx context.Context, artifactID pgtype.UUID) 
 const getSBOM = `-- name: GetSBOM :one
 SELECT s.id, s.serial_number, s.spec_version, s.version, s.artifact_id, s.subject_version,
        s.digest, s.created_at, s.namespace_id, s.source_id, s.index_digest,
+       s.unidentified_js_files, s.unidentified_js_bytes,
        COALESCE(src.kind, '')::text AS source_kind
 FROM sbom s
 LEFT JOIN source src ON src.id = s.source_id
@@ -310,18 +311,20 @@ WHERE s.id = $1
 `
 
 type GetSBOMRow struct {
-	ID             pgtype.UUID        `json:"id"`
-	SerialNumber   pgtype.Text        `json:"serial_number"`
-	SpecVersion    string             `json:"spec_version"`
-	Version        int32              `json:"version"`
-	ArtifactID     pgtype.UUID        `json:"artifact_id"`
-	SubjectVersion pgtype.Text        `json:"subject_version"`
-	Digest         pgtype.Text        `json:"digest"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
-	NamespaceID    pgtype.UUID        `json:"namespace_id"`
-	SourceID       pgtype.UUID        `json:"source_id"`
-	IndexDigest    pgtype.Text        `json:"index_digest"`
-	SourceKind     string             `json:"source_kind"`
+	ID                  pgtype.UUID        `json:"id"`
+	SerialNumber        pgtype.Text        `json:"serial_number"`
+	SpecVersion         string             `json:"spec_version"`
+	Version             int32              `json:"version"`
+	ArtifactID          pgtype.UUID        `json:"artifact_id"`
+	SubjectVersion      pgtype.Text        `json:"subject_version"`
+	Digest              pgtype.Text        `json:"digest"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	NamespaceID         pgtype.UUID        `json:"namespace_id"`
+	SourceID            pgtype.UUID        `json:"source_id"`
+	IndexDigest         pgtype.Text        `json:"index_digest"`
+	UnidentifiedJsFiles pgtype.Int4        `json:"unidentified_js_files"`
+	UnidentifiedJsBytes pgtype.Int8        `json:"unidentified_js_bytes"`
+	SourceKind          string             `json:"source_kind"`
 }
 
 // source_kind comes from the owning source so enrichers can tell an OCI-backed
@@ -342,6 +345,8 @@ func (q *Queries) GetSBOM(ctx context.Context, id pgtype.UUID) (GetSBOMRow, erro
 		&i.NamespaceID,
 		&i.SourceID,
 		&i.IndexDigest,
+		&i.UnidentifiedJsFiles,
+		&i.UnidentifiedJsBytes,
 		&i.SourceKind,
 	)
 	return i, err
@@ -1117,7 +1122,7 @@ WITH scope AS (
     FROM findings f
     GROUP BY f.purl
 )
-SELECT c.id, c.bom_ref, c.type, c.name, c.group_name, c.version, c.purl
+SELECT c.id, c.bom_ref, c.type, c.name, c.group_name, c.version, c.purl, c.found_by
 FROM component c
 LEFT JOIN sev ON sev.purl = c.purl
 WHERE c.sbom_id = $1
@@ -1156,6 +1161,7 @@ type ListSBOMComponentsPageRow struct {
 	GroupName pgtype.Text `json:"group_name"`
 	Version   pgtype.Text `json:"version"`
 	Purl      pgtype.Text `json:"purl"`
+	FoundBy   pgtype.Text `json:"found_by"`
 }
 
 // Keyset variant of ListSBOMComponents for the HTTP endpoint. Files are
@@ -1214,6 +1220,7 @@ func (q *Queries) ListSBOMComponentsPage(ctx context.Context, arg ListSBOMCompon
 			&i.GroupName,
 			&i.Version,
 			&i.Purl,
+			&i.FoundBy,
 		); err != nil {
 			return nil, err
 		}
