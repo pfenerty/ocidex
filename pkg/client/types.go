@@ -1620,6 +1620,24 @@ func (e ListSbomVulnsParamsSeverity) Valid() bool {
 	}
 }
 
+// Defines values for ListSbomVulnsParamsOrigin.
+const (
+	Declared ListSbomVulnsParamsOrigin = "declared"
+	Observed ListSbomVulnsParamsOrigin = "observed"
+)
+
+// Valid indicates whether the value is a known member of the ListSbomVulnsParamsOrigin enum.
+func (e ListSbomVulnsParamsOrigin) Valid() bool {
+	switch e {
+	case Declared:
+		return true
+	case Observed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListSbomVulnsParamsSort.
 const (
 	ListSbomVulnsParamsSortAffectedPackageCount ListSbomVulnsParamsSort = "affectedPackageCount"
@@ -1918,17 +1936,18 @@ type ArtifactDetail struct {
 	CriticalHistory *[]VersionCritical `json:"criticalHistory"`
 
 	// EntryNumber Sequential number in the order the artifact was first indexed. Never reused.
-	EntryNumber         int64   `json:"entryNumber"`
-	Group               *string `json:"group,omitempty"`
-	Id                  string  `json:"id"`
-	Name                string  `json:"name"`
-	PackageCount        int64   `json:"packageCount"`
-	Purl                *string `json:"purl,omitempty"`
-	SbomCount           int64   `json:"sbomCount"`
-	SigningStatus       string  `json:"signingStatus"`
-	SufficientSbomCount int64   `json:"sufficientSbomCount"`
-	Type                string  `json:"type"`
-	VersionCount        int64   `json:"versionCount"`
+	EntryNumber            int64                   `json:"entryNumber"`
+	Group                  *string                 `json:"group,omitempty"`
+	Id                     string                  `json:"id"`
+	Name                   string                  `json:"name"`
+	PackageCount           int64                   `json:"packageCount"`
+	Purl                   *string                 `json:"purl,omitempty"`
+	SbomCount              int64                   `json:"sbomCount"`
+	SigningStatus          string                  `json:"signingStatus"`
+	SufficientSbomCount    int64                   `json:"sufficientSbomCount"`
+	Type                   string                  `json:"type"`
+	UnidentifiedJavaScript *UnidentifiedJavaScript `json:"unidentifiedJavaScript,omitempty"`
+	VersionCount           int64                   `json:"versionCount"`
 
 	// VulnMatched The counted SBOM was matched against the vulnerability store: an absent vulns then means none known. List responses only.
 	VulnMatched *bool        `json:"vulnMatched,omitempty"`
@@ -1970,14 +1989,15 @@ type ArtifactSummary struct {
 	CriticalHistory *[]VersionCritical `json:"criticalHistory"`
 
 	// EntryNumber Sequential number in the order the artifact was first indexed. Never reused.
-	EntryNumber         int64   `json:"entryNumber"`
-	Group               *string `json:"group,omitempty"`
-	Id                  string  `json:"id"`
-	Name                string  `json:"name"`
-	SbomCount           int64   `json:"sbomCount"`
-	SigningStatus       string  `json:"signingStatus"`
-	SufficientSbomCount int64   `json:"sufficientSbomCount"`
-	Type                string  `json:"type"`
+	EntryNumber            int64                   `json:"entryNumber"`
+	Group                  *string                 `json:"group,omitempty"`
+	Id                     string                  `json:"id"`
+	Name                   string                  `json:"name"`
+	SbomCount              int64                   `json:"sbomCount"`
+	SigningStatus          string                  `json:"signingStatus"`
+	SufficientSbomCount    int64                   `json:"sufficientSbomCount"`
+	Type                   string                  `json:"type"`
+	UnidentifiedJavaScript *UnidentifiedJavaScript `json:"unidentifiedJavaScript,omitempty"`
 
 	// VulnMatched The counted SBOM was matched against the vulnerability store: an absent vulns then means none known. List responses only.
 	VulnMatched *bool        `json:"vulnMatched,omitempty"`
@@ -2282,12 +2302,15 @@ type ClusterWorkloadResponseMatchState string
 // ComponentDetail defines model for ComponentDetail.
 type ComponentDetail struct {
 	// Schema A URL to the JSON Schema for this object.
-	Schema             *string             `json:"$schema,omitempty"`
-	BomRef             *string             `json:"bomRef,omitempty"`
-	Confidence         *string             `json:"confidence,omitempty"`
-	Copyright          *string             `json:"copyright,omitempty"`
-	Cpe                *string             `json:"cpe,omitempty"`
-	CriticalCount      *int64              `json:"criticalCount,omitempty"`
+	Schema        *string `json:"$schema,omitempty"`
+	BomRef        *string `json:"bomRef,omitempty"`
+	Confidence    *string `json:"confidence,omitempty"`
+	Copyright     *string `json:"copyright,omitempty"`
+	Cpe           *string `json:"cpe,omitempty"`
+	CriticalCount *int64  `json:"criticalCount,omitempty"`
+
+	// DeclaredBy Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it.
+	DeclaredBy         *string             `json:"declaredBy,omitempty"`
 	DescendantChanges  *ChangeCounts       `json:"descendantChanges,omitempty"`
 	Description        *string             `json:"description,omitempty"`
 	ExternalReferences *[]ExternalRefEntry `json:"externalReferences"`
@@ -2335,8 +2358,11 @@ type ComponentDiff struct {
 
 // ComponentSummary defines model for ComponentSummary.
 type ComponentSummary struct {
-	BomRef            *string       `json:"bomRef,omitempty"`
-	CriticalCount     *int64        `json:"criticalCount,omitempty"`
+	BomRef        *string `json:"bomRef,omitempty"`
+	CriticalCount *int64  `json:"criticalCount,omitempty"`
+
+	// DeclaredBy Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it.
+	DeclaredBy        *string       `json:"declaredBy,omitempty"`
 	DescendantChanges *ChangeCounts `json:"descendantChanges,omitempty"`
 	Group             *string       `json:"group,omitempty"`
 	HighCount         *int64        `json:"highCount,omitempty"`
@@ -4339,29 +4365,30 @@ type RunningWorkloadResponseMatchState string
 // SBOMDetail defines model for SBOMDetail.
 type SBOMDetail struct {
 	// Schema A URL to the JSON Schema for this object.
-	Schema          *string                 `json:"$schema,omitempty"`
-	Architecture    *string                 `json:"architecture,omitempty"`
-	ArtifactId      *string                 `json:"artifactId,omitempty"`
-	BuildDate       *time.Time              `json:"buildDate,omitempty"`
-	ComponentCount  *int64                  `json:"componentCount,omitempty"`
-	CreatedAt       time.Time               `json:"createdAt"`
-	Digest          *string                 `json:"digest,omitempty"`
-	Enrichments     *map[string]any         `json:"enrichments,omitempty"`
-	Flavor          *string                 `json:"flavor,omitempty"`
-	Id              string                  `json:"id"`
-	ImageVersion    *string                 `json:"imageVersion,omitempty"`
-	PackageCount    int64                   `json:"packageCount"`
-	ProvenanceDrift *ProvenanceDriftSummary `json:"provenanceDrift,omitempty"`
-	RawBom          any                     `json:"rawBom,omitempty"`
-	Revision        *string                 `json:"revision,omitempty"`
-	SerialNumber    *string                 `json:"serialNumber,omitempty"`
-	SigningStatus   string                  `json:"signingStatus"`
-	SourceUrl       *string                 `json:"sourceUrl,omitempty"`
-	SpecVersion     string                  `json:"specVersion"`
-	SubjectVersion  *string                 `json:"subjectVersion,omitempty"`
-	Sufficient      bool                    `json:"sufficient"`
-	Version         int32                   `json:"version"`
-	VulnSummary     *VulnSummary            `json:"vulnSummary,omitempty"`
+	Schema                 *string                 `json:"$schema,omitempty"`
+	Architecture           *string                 `json:"architecture,omitempty"`
+	ArtifactId             *string                 `json:"artifactId,omitempty"`
+	BuildDate              *time.Time              `json:"buildDate,omitempty"`
+	ComponentCount         *int64                  `json:"componentCount,omitempty"`
+	CreatedAt              time.Time               `json:"createdAt"`
+	Digest                 *string                 `json:"digest,omitempty"`
+	Enrichments            *map[string]any         `json:"enrichments,omitempty"`
+	Flavor                 *string                 `json:"flavor,omitempty"`
+	Id                     string                  `json:"id"`
+	ImageVersion           *string                 `json:"imageVersion,omitempty"`
+	PackageCount           int64                   `json:"packageCount"`
+	ProvenanceDrift        *ProvenanceDriftSummary `json:"provenanceDrift,omitempty"`
+	RawBom                 any                     `json:"rawBom,omitempty"`
+	Revision               *string                 `json:"revision,omitempty"`
+	SerialNumber           *string                 `json:"serialNumber,omitempty"`
+	SigningStatus          string                  `json:"signingStatus"`
+	SourceUrl              *string                 `json:"sourceUrl,omitempty"`
+	SpecVersion            string                  `json:"specVersion"`
+	SubjectVersion         *string                 `json:"subjectVersion,omitempty"`
+	Sufficient             bool                    `json:"sufficient"`
+	UnidentifiedJavaScript *UnidentifiedJavaScript `json:"unidentifiedJavaScript,omitempty"`
+	Version                int32                   `json:"version"`
+	VulnSummary            *VulnSummary            `json:"vulnSummary,omitempty"`
 }
 
 // SBOMRef defines model for SBOMRef.
@@ -4400,13 +4427,18 @@ type SBOMVulnEntry struct {
 	AffectedPackages     *[]SBOMVulnPackage `json:"affectedPackages"`
 	CanonicalId          string             `json:"canonicalId"`
 	CvssScore            *float32           `json:"cvssScore,omitempty"`
-	Id                   string             `json:"id"`
-	Severity             string             `json:"severity"`
-	Summary              *string            `json:"summary,omitempty"`
+
+	// Declared Every affected package was declared by an attached SBOM rather than observed by the scan (ADR-0059).
+	Declared *bool   `json:"declared,omitempty"`
+	Id       string  `json:"id"`
+	Severity string  `json:"severity"`
+	Summary  *string `json:"summary,omitempty"`
 }
 
 // SBOMVulnPackage defines model for SBOMVulnPackage.
 type SBOMVulnPackage struct {
+	// DeclaredBy Attestation source of a package declared by an attached SBOM (buildkit, cosign, referrer); absent when the scan observed it.
+	DeclaredBy       *string `json:"declaredBy,omitempty"`
 	FixState         *string `json:"fixState,omitempty"`
 	FixedVersion     *string `json:"fixedVersion,omitempty"`
 	Group            *string `json:"group,omitempty"`
@@ -4609,6 +4641,15 @@ type TopVulnEntry struct {
 	RunningPods *int64  `json:"runningPods,omitempty"`
 	Severity    string  `json:"severity"`
 	Summary     *string `json:"summary,omitempty"`
+}
+
+// UnidentifiedJavaScript defines model for UnidentifiedJavaScript.
+type UnidentifiedJavaScript struct {
+	// Bytes Total size of the counted files
+	Bytes int64 `json:"bytes"`
+
+	// Files JavaScript files counted
+	Files int32 `json:"files"`
 }
 
 // UnknownHostResponse defines model for UnknownHostResponse.
@@ -5607,6 +5648,9 @@ type ListSbomVulnsParams struct {
 	// Severity Filter by severity
 	Severity *ListSbomVulnsParamsSeverity `form:"severity,omitempty" json:"severity,omitempty"`
 
+	// Origin declared: findings whose every affected package came from a registry-attached SBOM (ADR-0059). observed: findings on at least one package the scan found. Unset means both.
+	Origin *ListSbomVulnsParamsOrigin `form:"origin,omitempty" json:"origin,omitempty"`
+
 	// Sort Column to sort by. Unset means worst first: severity, then CVSS.
 	Sort *ListSbomVulnsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 
@@ -5622,6 +5666,9 @@ type ListSbomVulnsParams struct {
 
 // ListSbomVulnsParamsSeverity defines parameters for ListSbomVulns.
 type ListSbomVulnsParamsSeverity string
+
+// ListSbomVulnsParamsOrigin defines parameters for ListSbomVulns.
+type ListSbomVulnsParamsOrigin string
 
 // ListSbomVulnsParamsSort defines parameters for ListSbomVulns.
 type ListSbomVulnsParamsSort string
