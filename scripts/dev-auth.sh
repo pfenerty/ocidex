@@ -307,6 +307,7 @@ start_api() {
         PORT="$API_PORT" \
         ENVIRONMENT=development \
         DEV_AUTH_ENABLED=true \
+        DEV_SKIP_DIGEST_VALIDATION=true \
         LOG_LEVEL=info \
         SESSION_SECRET="$(openssl rand -hex 32)" \
         GITHUB_CLIENT_ID= GITHUB_CLIENT_SECRET= \

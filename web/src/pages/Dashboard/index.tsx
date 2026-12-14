@@ -3,6 +3,7 @@ import { createSignal, For, Show, type JSX } from "solid-js";
 import { useAuth } from "~/context/auth";
 import { useDiff, useMyMoves } from "~/api/queries";
 import { PageHeader } from "~/components/ui";
+import { EmptyState } from "~/components/Feedback";
 import { QueryBoundary } from "~/components/ui/QueryBoundary";
 import { Skeleton } from "~/components/Skeleton";
 import { formatDate, plural } from "~/utils/format";
@@ -47,7 +48,18 @@ export default function Dashboard(): JSX.Element {
                 <QueryBoundary
                     query={moves}
                     loading={<Skeleton height="12rem" />}
-                    empty={<p class="ws-empty">Nothing running or owned yet.</p>}
+                    empty={
+                        <EmptyState
+                            title="Nothing running or owned yet"
+                            message={
+                                <>
+                                    The workspace shows images running in your clusters and artifacts in namespaces
+                                    you belong to. <A href="/clusters/new">Connect a cluster</A> or{" "}
+                                    <A href="/artifacts">browse artifacts</A>.
+                                </>
+                            }
+                        />
+                    }
                     when={(m) => m.totals.images > 0}
                 >
                     {(m) => (

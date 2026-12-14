@@ -350,6 +350,10 @@ func (s *searchService) CountArtifacts(ctx context.Context, filter ArtifactFilte
 		Type:              textOrNull(filter.Type),
 		Name:              textOrNull(filter.Name),
 		RequireSufficient: boolOrNull(filter.RequireSufficient),
+		Signing:           textOrNull(filter.Signing),
+		MinSeverity:       textOrNull(filter.MinSeverity),
+		Running:           boolOrNull(filter.Running),
+		Namespace:         textOrNull(filter.Namespace),
 		IsAdmin:           visAdminBool(filter.Visibility),
 		KeyNamespaces:     filter.Visibility.keyNamespaces(),
 		UserID:            uuidOrNull(filter.Visibility.UserID),
@@ -369,6 +373,10 @@ func (s *searchService) ListArtifacts(ctx context.Context, filter ArtifactFilter
 		Type:              textOrNull(filter.Type),
 		Name:              textOrNull(filter.Name),
 		RequireSufficient: boolOrNull(filter.RequireSufficient),
+		Signing:           textOrNull(filter.Signing),
+		MinSeverity:       textOrNull(filter.MinSeverity),
+		Running:           boolOrNull(filter.Running),
+		Namespace:         textOrNull(filter.Namespace),
 		IsAdmin:           visAdminBool(filter.Visibility),
 		KeyNamespaces:     filter.Visibility.keyNamespaces(),
 		UserID:            uuidOrNull(filter.Visibility.UserID),
@@ -377,7 +385,7 @@ func (s *searchService) ListArtifacts(ctx context.Context, filter ArtifactFilter
 		CursorName:        textOrNull(filter.CursorName),
 		CursorType:        textOrNull(filter.CursorType),
 		CursorID:          uuidOrNull(filter.CursorID),
-		SortSeverity:      filter.SortSeverity,
+		SortKey:           filter.Sort,
 		SortDir:           sortDirSign(filter.SortDesc),
 		RowOffset:         filter.Offset,
 		RowLimit:          filter.Limit + 1,
@@ -401,6 +409,7 @@ func (s *searchService) ListArtifacts(ctx context.Context, filter ArtifactFilter
 			SbomCount:           row.SbomCount,
 			SufficientSbomCount: row.SufficientSbomCount,
 			SigningStatus:       row.SigningStatus,
+			LastIngestedAt:      timestamptzToPtr(row.LastIngestedAt),
 			EntryNumber:         row.EntryNumber,
 			// Zero total means sbom_vuln_rollup had no row for the newest
 			// SBOM, since the rollup only records SBOMs with at least one
@@ -418,8 +427,44 @@ func (s *searchService) ListArtifacts(ctx context.Context, filter ArtifactFilter
 	if err := s.attachCriticalHistory(ctx, q, items, filter.Visibility); err != nil {
 		return CursorPage[ArtifactSummary]{}, err
 	}
+	if err := s.attachRunningClusters(ctx, q, items, filter.Visibility); err != nil {
+		return CursorPage[ArtifactSummary]{}, err
+	}
 
 	return CursorPage[ArtifactSummary]{Data: items, HasMore: hasMore}, nil
+}
+
+// attachRunningClusters fills RunningIn for one page of artifacts with a
+// single query, for the same reason attachCriticalHistory does.
+func (s *searchService) attachRunningClusters(ctx context.Context, q *repository.Queries, items []ArtifactSummary, vis VisibilityFilter) error {
+	if len(items) == 0 {
+		return nil
+	}
+	ids := make([]pgtype.UUID, 0, len(items))
+	index := make(map[string]int, len(items))
+	for i, it := range items {
+		id, err := parseID(it.ID)
+		if err != nil {
+			return err
+		}
+		ids = append(ids, id)
+		index[it.ID] = i
+	}
+	rows, err := q.ListArtifactRunningClusters(ctx, repository.ListArtifactRunningClustersParams{
+		ArtifactIds:   ids,
+		UserID:        uuidOrNull(vis.UserID),
+		IsAdmin:       visAdminBool(vis),
+		KeyNamespaces: vis.keyNamespaces(),
+	})
+	if err != nil {
+		return fmt.Errorf("listing artifact running clusters: %w", err)
+	}
+	for _, r := range rows {
+		if i, ok := index[r.ArtifactID.String()]; ok {
+			items[i].RunningIn = append(items[i].RunningIn, r.ClusterName)
+		}
+	}
+	return nil
 }
 
 // attachCriticalHistory fills CriticalHistory for one page of artifacts with a

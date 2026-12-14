@@ -4,19 +4,13 @@ import { For, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 
 /**
- * One tile. How it behaves is derived from which navigation field is set —
- * there is no separate "interactive" flag to keep in sync:
- *
- *   `id`    → a button that reports to `onSelect`, and carries `.active` when it
- *             is the selected one. This is the SBOM band's shape.
- *   `href`  → a link. This is the cluster CoverageBand's shape.
- *   neither → a plain div. A tile that only reports a number must not look
- *             clickable. The SBOM vulnerability tile was one of these until
- *             ocidex-unn8.5 gave the page a tab to send the reader to; the
- *             artifact band's still is.
+ * One tile of the summary strip. A tile that has somewhere to send the reader
+ * sets `href` and renders as a link; any other tile is a plain div. Tiles are
+ * never tab controls: the page's TabBar owns tab selection, and a second set of
+ * controls that mirrored it (with a selected outline) made two navigation
+ * systems on one screen.
  */
-export interface StatTile<T extends string = string> {
-    id?: T;
+export interface StatTile {
     href?: string;
     /** Rendered before `head`, inside the same uppercase label row. */
     icon?: JSX.Element;
@@ -45,25 +39,12 @@ export interface StatTile<T extends string = string> {
  * sixth tiles onto a row of their own. Tile count is therefore not a layout
  * input here — the band takes any number.
  */
-export function StatBand<T extends string>(props: {
-    tiles: readonly StatTile<T>[];
-    active?: T;
-    onSelect?: (id: T) => void;
-    class?: string;
-}): JSX.Element {
+export function StatBand(props: { tiles: readonly StatTile[]; class?: string }): JSX.Element {
     return (
         <div class={props.class !== undefined ? `tile-band ${props.class}` : "tile-band"}>
             <For each={props.tiles}>
-                {(t) => {
-                    // Hoisted so the narrowing survives into the click handler.
-                    const id = t.id;
-                    return (
-                    <Dynamic
-                        component={id !== undefined ? "button" : t.href !== undefined ? "a" : "div"}
-                        class={`tile ${id !== undefined && id === props.active ? "active" : ""}`}
-                        href={t.href}
-                        onClick={id !== undefined ? () => props.onSelect?.(id) : undefined}
-                    >
+                {(t) => (
+                    <Dynamic component={t.href !== undefined ? "a" : "div"} class="tile" href={t.href}>
                         <span class="tile-head">
                             {t.icon}
                             {t.head}
@@ -75,8 +56,7 @@ export function StatBand<T extends string>(props: {
                             <span class="tile-sub">{t.sub}</span>
                         </Show>
                     </Dynamic>
-                    );
-                }}
+                )}
             </For>
         </div>
     );

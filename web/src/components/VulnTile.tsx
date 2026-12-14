@@ -99,29 +99,21 @@ function VulnTileSub(props: { vulns: VulnSummary | undefined; matched?: boolean;
  * The vulnerability tile, shared so the SBOM band and the artifact band cannot
  * disagree about what "no vulnerabilities" means.
  *
- * Selectability is the caller's to grant: pass `id` on a page that has a
- * vulnerabilities tab to send the reader to, and omit it on one that does not.
- * StatBand renders an id-less tile as a plain <div> rather than a <button>,
- * which is the point — a tile that looks like a control and does nothing is
- * worse than a plain stat. The SBOM band passes "vulns" (ocidex-unn8.5).
- *
  * `scope` says what set of SBOMs the count was taken over (ocidex-7gf7.7). The
  * three bands that share this tile count over three different sets — one SBOM,
  * an artifact's latest version, the whole corpus — and rendered identically,
  * so the number read as the same kind of number in all three. It rides beside
  * the head rather than in the sub-line, which already carries worst severity.
  */
-export function vulnTile<T extends string>(
+export function vulnTile(
     vulns: VulnSummary | undefined,
-    id?: T,
     scope?: JSX.Element,
     /** The counted SBOM was matched, so an absent summary means zero, not unknown. */
     matched?: boolean,
     /** How the critical count changed from the version before, where one compares. */
     change?: CriticalChange,
-): StatTile<T> {
+): StatTile {
     return {
-        id,
         head: (
             <>
                 Vulnerabilities

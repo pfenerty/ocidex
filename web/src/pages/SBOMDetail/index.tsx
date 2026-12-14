@@ -284,8 +284,6 @@ export default function SBOMDetail() {
                                 vulns={s.vulnSummary}
                                 specVersion={s.specVersion}
                                 ingestedAt={s.createdAt}
-                                active={tab()}
-                                onSelect={setTab}
                             />
 
                             {/* --- Tabs --- */}

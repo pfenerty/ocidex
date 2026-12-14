@@ -173,7 +173,7 @@ describe("ChangelogTab CVE view", () => {
     it("shows only CVE rows by default, with the same-set row collapsed", () => {
         const { container, getByRole } = renderTab([withCves()], undefined);
         expect(container.textContent).toContain("4 changes, 3 touch a CVE");
-        fireEvent.click(getByRole("button", { name: "Show 3 rows" }));
+        fireEvent.click(getByRole("button", { name: "Show 3 packages" }));
         const rows = [...container.querySelectorAll(".cve-row")].map((r) => r.textContent);
         expect(rows).toHaveLength(3);
         expect(rows[0]).toContain("libcrypto3");

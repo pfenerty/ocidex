@@ -171,8 +171,12 @@ describe("Artifacts", () => {
         mockUseArtifacts.mockReturnValue(
             makeQuery({ data: page([makeArtifact({ name: "mylib", group: "org.example" })]) }) as never
         );
-        const { getByText } = renderArtifacts();
-        expect(getByText("org.example/mylib")).toBeDefined();
+        const { container } = renderArtifacts();
+        // The prefix is muted in its own span, so the full identity is the
+        // link's text, not one text node.
+        const link = container.querySelector('a[href^="/artifacts/"]');
+        expect(link?.textContent.trim()).toBe("org.example/mylib");
+        expect(link?.querySelector(".page-header-prefix")?.textContent).toBe("org.example/");
     });
 
     // --- grouping (ocidex-rj4.5) --------------------------------------------

@@ -11,6 +11,16 @@
     opacity: 0.5;
 }
 
+/* A package URL restates the type, name and version beside it, so it is the
+   quietest thing in its row: muted until hovered. */
+.purl-link a {
+    color: var(--color-text-muted);
+}
+
+.purl-link a:hover {
+    color: var(--color-ink);
+}
+
 a:hover .external-icon {
     opacity: 1;
 }

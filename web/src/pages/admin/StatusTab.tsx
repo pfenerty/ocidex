@@ -1,7 +1,8 @@
 import "./Admin.css";
 import { Show } from "solid-js";
 import { Loading } from "~/components/Feedback";
-import { QueryBoundary } from "~/components/ui";
+import { QueryBoundary, StatusChip } from "~/components/ui";
+import { ENABLED_STATUS } from "~/utils/status";
 import DataTable from "~/components/DataTable";
 import type { Column } from "~/components/DataTable";
 import { TimestampCell } from "~/components/cells";
@@ -90,26 +91,26 @@ export function StatusTab() {
                         <div class="stats-grid">
                             <div class={cardState(query.data?.enrichment.enabled === true ? "ok" : "off")}>
                                 <div class="stat-label">Enrichment</div>
-                                <div class={`stat-value ${query.data?.enrichment.enabled === true ? "text-[var(--color-success)]" : "text-[var(--color-text-muted)]"}`}>
-                                    {query.data?.enrichment.enabled === true ? "Enabled" : "Disabled"}
+                                <div class="stat-value">
+                                    <StatusChip status={ENABLED_STATUS[query.data?.enrichment.enabled === true ? "enabled" : "disabled"]} />
                                 </div>
                             </div>
                             <div class={cardState(query.data?.scanner.enabled === true ? "ok" : "off")}>
                                 <div class="stat-label">Scanner</div>
-                                <div class={`stat-value ${query.data?.scanner.enabled === true ? "text-[var(--color-success)]" : "text-[var(--color-text-muted)]"}`}>
-                                    {query.data?.scanner.enabled === true ? "Enabled" : "Disabled"}
+                                <div class="stat-value">
+                                    <StatusChip status={ENABLED_STATUS[query.data?.scanner.enabled === true ? "enabled" : "disabled"]} />
                                 </div>
                             </div>
                             <div class={cardState(query.data?.scanner.pollerEnabled === true ? "ok" : "off")}>
                                 <div class="stat-label">Poller</div>
-                                <div class={`stat-value ${query.data?.scanner.pollerEnabled === true ? "text-[var(--color-success)]" : "text-[var(--color-text-muted)]"}`}>
-                                    {query.data?.scanner.pollerEnabled === true ? "Enabled" : "Disabled"}
+                                <div class="stat-value">
+                                    <StatusChip status={ENABLED_STATUS[query.data?.scanner.pollerEnabled === true ? "enabled" : "disabled"]} />
                                 </div>
                             </div>
                             <div class={cardState(query.data?.nats.enabled === true ? "ok" : "off")}>
                                 <div class="stat-label">NATS</div>
-                                <div class={`stat-value ${query.data?.nats.enabled === true ? "text-[var(--color-success)]" : "text-[var(--color-text-muted)]"}`}>
-                                    {query.data?.nats.enabled === true ? "Enabled" : "Disabled"}
+                                <div class="stat-value">
+                                    <StatusChip status={ENABLED_STATUS[query.data?.nats.enabled === true ? "enabled" : "disabled"]} />
                                 </div>
                                 <Show when={query.data?.nats.enabled === true}>
                                     <div class="text-muted text-sm mt-1">

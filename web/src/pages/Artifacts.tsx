@@ -10,7 +10,7 @@ import { VulnCountBadges } from "~/components/VulnBadge";
 import { artifactDisplayName, plural } from "~/utils/format";
 import { SigningBadge, TypeBadge } from "~/components/cells";
 import { DEFAULT_PAGE_SIZE, type ArtifactSummary } from "~/api/client";
-import { PageHeader, Segmented, Toolbar } from "~/components/ui";
+import { PageHeader, Segmented, TitleWithPrefix, Toolbar } from "~/components/ui";
 import LoadMore from "~/components/LoadMore";
 import type { ToolbarField } from "~/components/ui";
 import { StatusChip } from "~/components/ui";
@@ -91,7 +91,12 @@ const columns: Column<ArtifactSummary>[] = [
                 <Sprite
                     points={historyPoints(a.criticalHistory)}
                 />
-                <A href={`/artifacts/${a.id}`}>{artifactDisplayName(a)}</A>
+                <A href={`/artifacts/${a.id}`}>
+                    {/* The registry path is muted, as on the detail title, so
+                        the name is what the eye lands on; grouped or flat, the
+                        full identity is still there to read. */}
+                    <TitleWithPrefix name={artifactDisplayName(a)} />
+                </A>
             </span>
         ),
     },

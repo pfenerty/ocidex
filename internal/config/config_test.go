@@ -120,6 +120,38 @@ func TestLoad(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "dev skip digest validation is off by default",
+			env: map[string]string{
+				"DATABASE_URL": "postgres://localhost/test",
+				"NATS_URL":     "nats://localhost:4222",
+			},
+			check: func(is *is.I, cfg *config.Config) {
+				is.True(!cfg.DevSkipDigestValidation)
+			},
+		},
+		{
+			name: "dev skip digest validation enabled in development",
+			env: map[string]string{
+				"DATABASE_URL":               "postgres://localhost/test",
+				"NATS_URL":                   "nats://localhost:4222",
+				"ENVIRONMENT":                "development",
+				"DEV_SKIP_DIGEST_VALIDATION": "true",
+			},
+			check: func(is *is.I, cfg *config.Config) {
+				is.True(cfg.DevSkipDigestValidation)
+			},
+		},
+		{
+			name: "dev skip digest validation refused outside development",
+			env: map[string]string{
+				"DATABASE_URL":               "postgres://localhost/test",
+				"NATS_URL":                   "nats://localhost:4222",
+				"ENVIRONMENT":                "production",
+				"DEV_SKIP_DIGEST_VALIDATION": "true",
+			},
+			wantErr: true,
+		},
+		{
 			name: "retention defaults: off, keep 20, window on",
 			env: map[string]string{
 				"DATABASE_URL": "postgres://localhost/test",

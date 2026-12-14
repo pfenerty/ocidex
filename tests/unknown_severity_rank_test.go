@@ -75,7 +75,7 @@ func TestUnknownSeverityRanksBelowLow(t *testing.T) {
 	names := func(dir int32) []string {
 		t.Helper()
 		rows, err := q.ListArtifacts(ctx, repository.ListArtifactsParams{
-			IsAdmin: anon, HasCursor: pgtype.Bool{Valid: true}, SortSeverity: true, SortDir: dir, RowLimit: 10,
+			IsAdmin: anon, HasCursor: pgtype.Bool{Valid: true}, SortKey: "severity", SortDir: dir, RowLimit: 10,
 		})
 		is.NoErr(err)
 		out := make([]string, 0, len(rows))

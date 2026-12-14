@@ -92,6 +92,15 @@ def sync_remote(root):
     return m.group(1) if m else None
 
 
+def has_db(root):
+    """Whether the repo has a local beads DB yet. A fresh clone doesn't: its
+    SessionStart hook (beads-session-start.sh) bootstraps one, so until then
+    there is nothing to import into or sync."""
+    beads = os.path.join(root, ".beads")
+    return any(os.path.isdir(os.path.join(beads, d)) for d in ("embeddeddolt", "dolt")) or \
+        any(name.endswith(".db") for name in os.listdir(beads))
+
+
 def git_dir(root):
     return git(root, "rev-parse", "--absolute-git-dir").stdout.strip()
 
@@ -348,6 +357,8 @@ def main(argv):
             cloud_start(root, remote, quiet)
         return 0
     if "--cloud-end" in flags:
+        return 0
+    if not has_db(root):
         return 0
 
     if not remote:

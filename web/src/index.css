@@ -12,29 +12,33 @@
 @theme {
     /* --- One job per hue ---
 
-       Severity is the only strong colour in the app. Everything a user reads
-       or clicks is ink on a warm neutral, so the eye lands on findings first.
+       Gold is the one interactive colour; severity is the only warning colour.
+       Everything a user clicks or "is on" is gold or ink on a warm neutral, and
+       findings keep their own warm-to-red ramp, so neither is mistaken for the
+       other.
 
-         ink  (--color-ink)       — the one action a view is built around
-                                    (.btn-primary), as the inverted surface:
-                                    light on dark, dark on light.
+         --color-brand            — the primary action (.btn-primary) and the
+                                    mark. Pokemon-logo yellow, a fill that
+                                    always carries --color-brand-fg.
 
-         --color-secondary        — navigation and state: links, active tabs,
-                                    active tiles, selected filters, focus
-                                    rings. It is ink-valued on purpose. Where
-                                    you are is shown by weight, underline and
-                                    position, not by a second hue competing
-                                    with the severity scale.
+         --color-secondary        — navigation and state: active tabs and
+                                    nav, selected filters, focus rings, and
+                                    the hover colour of a link. Links at rest
+                                    are ink with a quiet underline, so a table
+                                    of links stays a table of data. Gold on
+                                    dark; a deep gold on light, where the
+                                    brand fill itself would not read as text.
+
+         ink  (--color-ink)       — body-weight emphasis and inverted surfaces.
+                                    No longer the primary action.
 
          --color-severity-*       — the warm severity ramp, critical to low,
                                     each with the foreground that reads on it.
+                                    Critical is coral-red, nothing like gold.
 
          --color-worse            — a count that went up since the previous
-                                    version. Amber, so it never reads as a
-                                    severity.
-
-         --color-brand            — the mark only. Never a button, border,
-                                    underline or badge.
+                                    version. Orange, so it never reads as a
+                                    severity or as brand.
 
          --color-danger           — consequence: .btn-danger, errors.
 
@@ -44,8 +48,8 @@
 
        colorSemantics.test.ts enforces the split; contrastContract.test.ts
        measures every pairing. */
-    --color-brand: #FF6A4D;
-    --color-brand-hover: #FF8A72;
+    --color-brand: #F7C62F;
+    --color-brand-hover: #FFD655;
     --color-brand-fg: #141110;
 
     /* The primary action. Inverted text-on-page, the highest-contrast control
@@ -54,8 +58,8 @@
     --color-ink-hover: #FFFFFF;
     --color-ink-fg: #141110;
 
-    --color-secondary: #EFE8E2;
-    --color-secondary-hover: #FFFFFF;
+    --color-secondary: #F7C62F;
+    --color-secondary-hover: #FFD655;
     --color-secondary-fg: #141110;
 
     /* The keyboard ring. An alias, so the light palette needs no second
@@ -63,12 +67,16 @@
     --color-focus: var(--color-secondary);
 
     /* --- Neutral surfaces (dark default), a slight warm bias --- */
-    --color-bg: #141110;
-    --color-surface: #1B1715;
-    --color-surface-hover: #25201C;
-    --color-elevated: #2A2420;
-    --color-border: #322B27;
-    --color-border-hover: #463D37;
+    /* Three steps, each readable against the last: the page (bg), a region
+       on it (surface), and anything that floats above a region (elevated).
+       Borders are one notch above the surface they sit on, so grouping comes
+       from tone first and line second. */
+    --color-bg: #0E0B0A;
+    --color-surface: #1C1815;
+    --color-surface-hover: #26211D;
+    --color-elevated: #2D2723;
+    --color-border: #2B2420;
+    --color-border-hover: #40372F;
 
     /* --- Text --- */
     --color-text: #EFE8E2;
@@ -81,8 +89,8 @@
     /* --- Semantic --- */
     --color-success: #4CC38A;
     --color-success-bg: rgba(76, 195, 138, 0.12);
-    --color-warning: #F5B544;
-    --color-warning-bg: rgba(245, 181, 68, 0.12);
+    --color-warning: #F28B3C;
+    --color-warning-bg: rgba(242, 139, 60, 0.12);
     --color-danger: #FF7A66;
     --color-danger-bg: rgba(255, 122, 102, 0.10);
     --color-danger-hover: #FF9A8A;
@@ -102,8 +110,8 @@
     --color-severity-low-fg: #141110;
 
     /* --- Change --- */
-    --color-worse: #F5B544;
-    --color-worse-bg: rgba(245, 181, 68, 0.14);
+    --color-worse: #F28B3C;
+    --color-worse-bg: rgba(242, 139, 60, 0.14);
     /* An artifact whose latest version has no known vulnerabilities. Used for
        nothing else. */
     --color-shiny: #F5CB5C;
@@ -151,16 +159,16 @@
    ============================================ */
 
 .light {
-    --color-brand: #B42318;
-    --color-brand-hover: #912018;
-    --color-brand-fg: #FFFFFF;
+    --color-brand: #F2B705;
+    --color-brand-hover: #D9A300;
+    --color-brand-fg: #1C1512;
 
     --color-ink: #1C1512;
     --color-ink-hover: #3A302B;
     --color-ink-fg: #FFFFFF;
 
-    --color-secondary: #1C1512;
-    --color-secondary-hover: #3A302B;
+    --color-secondary: #7A5200;
+    --color-secondary-hover: #5C3D00;
     --color-secondary-fg: #FFFFFF;
 
     /* A light warm grey page under white cards. Elevated is white too:
@@ -270,7 +278,7 @@
     }
 
     a {
-        color: var(--color-secondary);
+        color: var(--color-ink);
         text-decoration: none;
     }
 
@@ -887,18 +895,18 @@
         cursor: not-allowed;
     }
 
-    /* Ink, not brand red (ocidex-iz0r.2): red had been every CTA, every
-       disabled CTA (as a muddy maroon at 50% opacity) and the top of the
-       severity scale at once. */
+    /* Brand gold. Red was once every CTA and the top of the severity scale
+       at once (ocidex-iz0r.2); gold shares no hue with the severity ramp, so
+       the primary action can carry colour without reading as a finding. */
     .btn-primary {
-        background: var(--color-ink);
-        border-color: var(--color-ink);
-        color: var(--color-ink-fg);
+        background: var(--color-brand);
+        border-color: var(--color-brand);
+        color: var(--color-brand-fg);
     }
 
     .btn-primary:hover {
-        background: var(--color-ink-hover);
-        border-color: var(--color-ink-hover);
+        background: var(--color-brand-hover);
+        border-color: var(--color-brand-hover);
     }
 
     .btn-danger {

@@ -138,8 +138,6 @@ export default function ComponentDetail() {
                                 detail={detail}
                                 counts={counts()}
                                 vulns={vulnSummary(detail)}
-                                active={tab()}
-                                onSelect={setTab}
                             />
 
                             <ComponentMetadata

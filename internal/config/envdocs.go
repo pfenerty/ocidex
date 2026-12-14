@@ -28,6 +28,7 @@ var EnvDocs = []EnvDoc{
 	{"LOG_LEVEL", "Core", "Log verbosity: `debug`, `info`, `warn`, `error`."},
 	{"ENVIRONMENT", "Core", "Runtime environment label: `development`, `staging`, `production`."},
 	{"DEV_AUTH_ENABLED", "Core", "Local development only. `true` registers `POST /api/v1/dev/session`, which mints a session for one of the personas seeded by `scripts/dev-auth.sh` without authentication. Requires `ENVIRONMENT=development`; startup fails with any other value. Never set it on a reachable instance."},
+	{"DEV_SKIP_DIGEST_VALIDATION", "Core", "Local development only. `true` skips the registry HEAD check on ingested container digests, so `scripts/dev-fixtures.py` can seed synthetic digests. Requires `ENVIRONMENT=development`; startup fails with any other value."},
 	{"SESSION_SECRET", "Authentication", "Cookie signing key. Required by the API. At least 32 bytes: shorter fails startup with `ENVIRONMENT=production` and logs a warning otherwise. Generate with: `openssl rand -hex 32`"},
 	{"SESSION_MAX_AGE_DAYS", "Authentication", "How long login sessions last."},
 	{"AUTH_RATE_LIMIT", "Authentication", "Requests per minute one client IP may make to `/auth/login*`, `/auth/callback*` and `POST /api/v1/auth/identities`. Over the limit: `429` with `Retry-After`. `0` disables. Counters are per API replica."},

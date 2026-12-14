@@ -2219,10 +2219,17 @@ export interface components {
             entryNumber: number;
             group?: string;
             id: string;
+            /**
+             * Format: date-time
+             * @description When the newest visible SBOM was ingested. List responses only.
+             */
+            lastIngestedAt?: string;
             name: string;
             /** Format: int64 */
             packageCount: number;
             purl?: string;
+            /** @description Clusters the artifact is running in, by name. List responses only. */
+            runningIn?: string[] | null;
             /** Format: int64 */
             sbomCount: number;
             signingStatus: string;
@@ -2279,7 +2286,14 @@ export interface components {
             entryNumber: number;
             group?: string;
             id: string;
+            /**
+             * Format: date-time
+             * @description When the newest visible SBOM was ingested. List responses only.
+             */
+            lastIngestedAt?: string;
             name: string;
+            /** @description Clusters the artifact is running in, by name. List responses only. */
+            runningIn?: string[] | null;
             /** Format: int64 */
             sbomCount: number;
             signingStatus: string;
@@ -5948,10 +5962,18 @@ export interface operations {
                 name?: string;
                 /** @description Filter to artifacts with sufficiently enriched SBOMs; pass 'false' to include all (default: true) */
                 sufficient?: string;
-                /** @description Column to sort by. Empty orders by name. Changing it invalidates any cursor already held. */
-                sort?: "severity";
-                /** @description Sort direction; defaults to desc (worst first) when sort is set. */
+                /** @description Column to sort by: severity (worst first), ingested (most recently ingested first), or sboms (most SBOMs first). Empty orders by name. Changing it invalidates any cursor already held. */
+                sort?: "severity" | "ingested" | "sboms";
+                /** @description Sort direction; defaults to desc (worst, newest, most first) when sort is set. */
                 dir?: "asc" | "desc";
+                /** @description Only artifacts whose worst-case signing status is this value: verified, signed, unsigned, verification_failed or artifact_missing */
+                signing?: string;
+                /** @description Only artifacts whose latest version has at least one finding at or above this severity. Artifacts never matched against the vulnerability store are excluded. */
+                minSeverity?: "critical" | "high" | "medium" | "low";
+                /** @description Only artifacts running in a cluster you can see */
+                running?: boolean;
+                /** @description Only artifacts in the named namespace, if you can see it */
+                namespace?: string;
             };
             header?: never;
             path?: never;
@@ -9435,10 +9457,18 @@ export interface operations {
                 name?: string;
                 /** @description Filter to artifacts with sufficiently enriched SBOMs; pass 'false' to include all (default: true) */
                 sufficient?: string;
-                /** @description Column to sort by. Empty orders by name. Changing it invalidates any cursor already held. */
-                sort?: "severity";
-                /** @description Sort direction; defaults to desc (worst first) when sort is set. */
+                /** @description Column to sort by: severity (worst first), ingested (most recently ingested first), or sboms (most SBOMs first). Empty orders by name. Changing it invalidates any cursor already held. */
+                sort?: "severity" | "ingested" | "sboms";
+                /** @description Sort direction; defaults to desc (worst, newest, most first) when sort is set. */
                 dir?: "asc" | "desc";
+                /** @description Only artifacts whose worst-case signing status is this value: verified, signed, unsigned, verification_failed or artifact_missing */
+                signing?: string;
+                /** @description Only artifacts whose latest version has at least one finding at or above this severity. Artifacts never matched against the vulnerability store are excluded. */
+                minSeverity?: "critical" | "high" | "medium" | "low";
+                /** @description Only artifacts running in a cluster you can see */
+                running?: boolean;
+                /** @description Only artifacts in the named namespace, if you can see it */
+                namespace?: string;
             };
             header?: never;
             path?: never;

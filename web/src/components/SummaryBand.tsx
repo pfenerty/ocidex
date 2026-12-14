@@ -50,8 +50,6 @@ export default function SummaryBand(props: {
     vulns: VulnSummary | undefined;
     specVersion: string;
     ingestedAt: string;
-    active: SbomTab;
-    onSelect: (tab: SbomTab) => void;
 }) {
     const trust = () => trustStatus(props.signingStatus);
     const platform = () => {
@@ -61,9 +59,8 @@ export default function SummaryBand(props: {
         return p === "" ? undefined : p;
     };
 
-    const tiles = (): StatTile<SbomTab>[] => [
+    const tiles = (): StatTile[] => [
         {
-            id: "provenance",
             icon: <ShieldIcon />,
             head: "Provenance",
             // trustStatus returns null, not undefined, for an unenriched SBOM.
@@ -75,7 +72,6 @@ export default function SummaryBand(props: {
             sub: provenanceSubline(props.provenance),
         },
         {
-            id: "image",
             icon: <OciIcon />,
             head: "Image",
             value: platform() ?? "\u2014",
@@ -89,7 +85,6 @@ export default function SummaryBand(props: {
                 ),
         },
         {
-            id: "git",
             icon: <GitHubIcon />,
             head: "Git",
             value:
@@ -102,7 +97,6 @@ export default function SummaryBand(props: {
                     : "not enriched",
         },
         {
-            id: "packages",
             head: "Packages",
             value: props.packageCount ?? "\u2014",
             // The caveat sits on the count it qualifies: packages bundled into
@@ -117,14 +111,13 @@ export default function SummaryBand(props: {
         // This band is the one place the vulnerability count is scoped to a
         // single SBOM; the artifact and component bands share the tile and
         // count over wider sets (ocidex-7gf7.7).
-        vulnTile<SbomTab>(props.vulns, "vulns", "this SBOM"),
+        vulnTile(props.vulns, "this SBOM"),
         {
-            id: "raw",
             head: "SBOM",
             value: `CycloneDX ${props.specVersion}`,
             sub: `ingested ${relativeDate(props.ingestedAt)}`,
         },
     ];
 
-    return <StatBand tiles={tiles()} active={props.active} onSelect={props.onSelect} />;
+    return <StatBand tiles={tiles()} />;
 }

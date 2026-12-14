@@ -303,17 +303,21 @@ function ArtifactDetailPage() {
                                     </p>
                                 </Show>
 
-                                <ArtifactBand
-                                    artifact={a()}
-                                    vulns={vulnSummaryQuery.data?.summary}
-                                    vulnsVersion={vulnSummaryQuery.data?.subjectVersion}
-                                    vulnsCounted={vulnSummaryQuery.data?.countedSbom}
-                                    vulnsChange={headlineChange()}
-                                    vulnsMatched={vulnSummaryQuery.data?.matched}
-                                    ordering={effectiveMode()}
-                                    active={tab()}
-                                    onSelect={setTab}
-                                />
+                                {/* A container's headline is the "which tag" strip above;
+                                    a second strip restated its newest-version vulnerability
+                                    count. Other artifacts have no such strip, so they keep
+                                    the band, and a container's counts live in Entry data. */}
+                                <Show when={!isContainer()}>
+                                    <ArtifactBand
+                                        artifact={a()}
+                                        vulns={vulnSummaryQuery.data?.summary}
+                                        vulnsVersion={vulnSummaryQuery.data?.subjectVersion}
+                                        vulnsCounted={vulnSummaryQuery.data?.countedSbom}
+                                        vulnsChange={headlineChange()}
+                                        vulnsMatched={vulnSummaryQuery.data?.matched}
+                                        ordering={effectiveMode()}
+                                    />
+                                </Show>
 
                                 <ArtifactIdentity artifact={a()} stats={<StatBlock rows={statRows(a())} />} />
 

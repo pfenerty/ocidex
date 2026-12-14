@@ -1,7 +1,6 @@
 import type { ComponentDetail, VulnSummary } from "~/api/client";
 import { StatBand, type StatTile } from "~/components/ui";
 import { vulnTile } from "~/components/VulnTile";
-import type { ComponentTab } from "~/components/ComponentMetadata";
 import { plural, hasText } from "~/utils/format";
 
 /**
@@ -34,8 +33,6 @@ export function ComponentBand(props: {
     detail: ComponentDetail;
     counts: CorpusCounts | undefined;
     vulns: VulnSummary;
-    active: ComponentTab;
-    onSelect: (tab: ComponentTab) => void;
 }) {
     const d = () => props.detail;
 
@@ -61,7 +58,7 @@ export function ComponentBand(props: {
     // component row this page is showing. Read as one set, "used by 44" next to
     // "3 licenses" invites the conclusion that the licences are the 44
     // artifacts' licences.
-    const tiles = (): StatTile<ComponentTab>[] => [
+    const tiles = (): StatTile[] => [
         {
             head: (
                 <>
@@ -88,7 +85,6 @@ export function ComponentBand(props: {
             sub: "distinct versions seen",
         },
         {
-            id: "licenses",
             head: (
                 <>
                     Licenses
@@ -103,8 +99,8 @@ export function ComponentBand(props: {
                     ? (licenses()[0].spdxId ?? licenses()[0].name)
                     : "declared",
         },
-        vulnTile<ComponentTab>(props.vulns, "vulns", "this version"),
+        vulnTile(props.vulns, "this version"),
     ];
 
-    return <StatBand tiles={tiles()} active={props.active} onSelect={props.onSelect} />;
+    return <StatBand tiles={tiles()} />;
 }

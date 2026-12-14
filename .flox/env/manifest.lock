@@ -20,6 +20,9 @@
       "direnv": {
         "pkg-path": "direnv"
       },
+      "gcc": {
+        "pkg-path": "gcc"
+      },
       "git": {
         "pkg-path": "git"
       },
@@ -102,8 +105,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.841770Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.3.2",
@@ -132,8 +135,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.031387Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.3.2",
@@ -162,8 +165,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.342495Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.3.2",
@@ -192,8 +195,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.853673Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "3.1.3",
@@ -222,8 +225,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.052190Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "3.1.3",
@@ -252,8 +255,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.354604Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "3.1.3",
@@ -282,8 +285,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.853993Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "0.22.1",
@@ -314,8 +317,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.052672Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "0.22.1",
@@ -346,8 +349,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.356424Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "0.22.1",
@@ -378,14 +381,16 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.854695Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "8.23.0",
       "outputs_to_install": [
         "bin",
         "bin",
+        "bin",
+        "man",
         "man",
         "man"
       ],
@@ -415,8 +420,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.053794Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "8.23.0",
@@ -424,6 +429,8 @@
         "bin",
         "bin",
         "bin",
+        "bin",
+        "man",
         "man",
         "man",
         "man"
@@ -455,8 +462,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.357555Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "8.23.0",
@@ -464,6 +471,8 @@
         "bin",
         "bin",
         "bin",
+        "bin",
+        "man",
         "man",
         "man",
         "man"
@@ -495,8 +504,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.861495Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.38.2",
@@ -525,8 +534,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.056156Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.38.2",
@@ -555,8 +564,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.359897Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.38.2",
@@ -565,6 +574,111 @@
       ],
       "outputs": {
         "out": "/nix/store/xkhki4941v7nzqczl6z7h9h8va1pkax8-direnv-2.38.2"
+      },
+      "system": "x86_64-linux",
+      "group": "toplevel",
+      "priority": 5
+    },
+    {
+      "attr_path": "gcc",
+      "broken": false,
+      "derivation": "/nix/store/2njbs220dhizpczgj9i9r90prf1nw8mk-gcc-wrapper-16.2.0.drv",
+      "description": "GNU Compiler Collection, version 16.2.0 (wrapper script)",
+      "install_id": "gcc",
+      "license": "GPL-3.0-or-later",
+      "locked_url": "https://github.com/flox/nixpkgs?rev=d4f25a3e562008648d45bcf2d70bcc7422cad84e",
+      "name": "gcc-wrapper-16.2.0",
+      "pname": "gcc",
+      "rev": "d4f25a3e562008648d45bcf2d70bcc7422cad84e",
+      "rev_count": 1117658,
+      "rev_date": "2026-11-11T08:42:49Z",
+      "scrape_date": "2026-11-13T05:52:01.877487Z",
+      "stabilities": [
+        "unstable",
+        "staging"
+      ],
+      "unfree": false,
+      "version": "16.2.0",
+      "outputs_to_install": [
+        "man",
+        "out"
+      ],
+      "outputs": {
+        "info": "/nix/store/jp11cx4j42h2xzlzsmlvdbcrs4w7x41j-gcc-wrapper-16.2.0-info",
+        "man": "/nix/store/hkr0q5zv2ridr9vaqkb3yppa5kinpp98-gcc-wrapper-16.2.0-man",
+        "out": "/nix/store/1z9zn1kcx8cinjvvck7ga9w7smv075ib-gcc-wrapper-16.2.0"
+      },
+      "system": "aarch64-darwin",
+      "group": "toplevel",
+      "priority": 5
+    },
+    {
+      "attr_path": "gcc",
+      "broken": false,
+      "derivation": "/nix/store/fhwgr7lr7f5c5vk598zgkh5gqqblkjy8-gcc-wrapper-16.2.0.drv",
+      "description": "GNU Compiler Collection, version 16.2.0 (wrapper script)",
+      "install_id": "gcc",
+      "license": "GPL-3.0-or-later",
+      "locked_url": "https://github.com/flox/nixpkgs?rev=d4f25a3e562008648d45bcf2d70bcc7422cad84e",
+      "name": "gcc-wrapper-16.2.0",
+      "pname": "gcc",
+      "rev": "d4f25a3e562008648d45bcf2d70bcc7422cad84e",
+      "rev_count": 1117658,
+      "rev_date": "2026-11-11T08:42:49Z",
+      "scrape_date": "2026-11-13T06:21:03.070040Z",
+      "stabilities": [
+        "unstable",
+        "staging"
+      ],
+      "unfree": false,
+      "version": "16.2.0",
+      "outputs_to_install": [
+        "man",
+        "out",
+        "out",
+        "out",
+        "out"
+      ],
+      "outputs": {
+        "info": "/nix/store/hj3agghz1n3mywjhy7821d4l3h7k2qnz-gcc-wrapper-16.2.0-info",
+        "man": "/nix/store/zbz8pf21y0pvkgn3c6i3n6rn383paz52-gcc-wrapper-16.2.0-man",
+        "out": "/nix/store/mqg95s149wr7az0xbn6d6s45m76pzz8n-gcc-wrapper-16.2.0"
+      },
+      "system": "aarch64-linux",
+      "group": "toplevel",
+      "priority": 5
+    },
+    {
+      "attr_path": "gcc",
+      "broken": false,
+      "derivation": "/nix/store/5vla1bqz412yx13nj4r2565b7cf9xsw4-gcc-wrapper-16.2.0.drv",
+      "description": "GNU Compiler Collection, version 16.2.0 (wrapper script)",
+      "install_id": "gcc",
+      "license": "GPL-3.0-or-later",
+      "locked_url": "https://github.com/flox/nixpkgs?rev=d4f25a3e562008648d45bcf2d70bcc7422cad84e",
+      "name": "gcc-wrapper-16.2.0",
+      "pname": "gcc",
+      "rev": "d4f25a3e562008648d45bcf2d70bcc7422cad84e",
+      "rev_count": 1117658,
+      "rev_date": "2026-11-11T08:42:49Z",
+      "scrape_date": "2026-11-13T06:52:55.370447Z",
+      "stabilities": [
+        "unstable",
+        "staging"
+      ],
+      "unfree": false,
+      "version": "16.2.0",
+      "outputs_to_install": [
+        "man",
+        "out",
+        "out",
+        "out",
+        "out"
+      ],
+      "outputs": {
+        "info": "/nix/store/mrxy6g9p9p08lnv74dh269ynsfgyrawg-gcc-wrapper-16.2.0-info",
+        "man": "/nix/store/2m6rwm4jbybjcxzmrhjy7i1wz1lli268-gcc-wrapper-16.2.0-man",
+        "out": "/nix/store/ii6p6kc1brz3vycqg88q4zb4xd2dmqwp-gcc-wrapper-16.2.0"
       },
       "system": "x86_64-linux",
       "group": "toplevel",
@@ -585,8 +699,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.881273Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.56.0",
@@ -618,8 +732,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.071670Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.56.0",
@@ -652,12 +766,13 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.372135Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.56.0",
       "outputs_to_install": [
+        "out",
         "out",
         "out",
         "out"
@@ -686,8 +801,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.881358Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.14.2",
@@ -716,8 +831,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.071766Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.14.2",
@@ -746,8 +861,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.372226Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.14.2",
@@ -776,8 +891,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.883049Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "4.4.1",
@@ -810,8 +925,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.079988Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "4.4.1",
@@ -845,13 +960,14 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.379340Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "4.4.1",
       "outputs_to_install": [
         "man",
+        "out",
         "out"
       ],
       "outputs": {
@@ -880,8 +996,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.883153Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.27.3",
@@ -910,8 +1026,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.080155Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.27.3",
@@ -940,12 +1056,13 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.379465Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.27.3",
       "outputs_to_install": [
+        "out",
         "out"
       ],
       "outputs": {
@@ -970,8 +1087,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.978759Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.37.2",
@@ -1004,8 +1121,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.173563Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.37.2",
@@ -1038,8 +1155,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.467204Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.37.2",
@@ -1072,8 +1189,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.978906Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "4.3.1",
@@ -1102,8 +1219,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.173717Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "4.3.1",
@@ -1132,8 +1249,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.467349Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "4.3.1",
@@ -1162,8 +1279,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:01.979158Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.19.2",
@@ -1192,8 +1309,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.174040Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.19.2",
@@ -1222,8 +1339,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.467611Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.19.2",
@@ -1252,8 +1369,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.005140Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.15.2",
@@ -1282,8 +1399,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.309300Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.15.2",
@@ -1312,8 +1429,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.499668Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "2.15.2",
@@ -1342,12 +1459,13 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.015467Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "24.22.2",
       "outputs_to_install": [
+        "out",
         "out",
         "out"
       ],
@@ -1373,12 +1491,13 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.314542Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "24.22.2",
       "outputs_to_install": [
+        "out",
         "out",
         "out"
       ],
@@ -1404,12 +1523,14 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.514434Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "24.22.2",
       "outputs_to_install": [
+        "out",
+        "out",
         "out",
         "out"
       ],
@@ -1435,8 +1556,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.016220Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "0.116.1",
@@ -1465,8 +1586,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.315477Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "0.116.1",
@@ -1495,8 +1616,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.515321Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "0.116.1",
@@ -1525,8 +1646,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.029799Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "10.6p1",
@@ -1559,8 +1680,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.334855Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "10.6p1",
@@ -1593,13 +1714,14 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.529047Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "10.6p1",
       "outputs_to_install": [
         "man",
+        "out",
         "out",
         "out"
       ],
@@ -1627,8 +1749,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.030286Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.3.5",
@@ -1657,8 +1779,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.335483Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.3.5",
@@ -1687,8 +1809,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.533490Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.3.5",
@@ -1717,8 +1839,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.052801Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "18.7",
@@ -1757,8 +1879,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.371235Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "18.7",
@@ -1798,13 +1920,15 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.555259Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "18.7",
       "outputs_to_install": [
         "man",
+        "out",
+        "out",
         "out",
         "out"
       ],
@@ -1839,8 +1963,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.234233Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.18.0",
@@ -1869,8 +1993,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.488272Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.18.0",
@@ -1899,8 +2023,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.652521Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.18.0",
@@ -1929,8 +2053,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.242199Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.2.0",
@@ -1959,8 +2083,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.490631Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.2.0",
@@ -1989,8 +2113,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.654971Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.2.0",
@@ -2019,8 +2143,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.287274Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.56.0",
@@ -2049,8 +2173,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.527872Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.56.0",
@@ -2079,8 +2203,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.691322Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.56.0",
@@ -2109,8 +2233,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.287699Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.14.5",
@@ -2139,8 +2263,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.528556Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.14.5",
@@ -2169,8 +2293,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.691965Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "1.14.5",
@@ -2199,8 +2323,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T05:52:02.312886Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "0.37.7",
@@ -2229,8 +2353,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:21:03.560795Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "0.37.7",
@@ -2259,8 +2383,8 @@
       "rev_date": "2026-11-11T08:42:49Z",
       "scrape_date": "2026-11-13T06:52:55.720294Z",
       "stabilities": [
-        "staging",
-        "unstable"
+        "unstable",
+        "staging"
       ],
       "unfree": false,
       "version": "0.37.7",
@@ -2291,6 +2415,9 @@
         },
         "direnv": {
           "pkg-path": "direnv"
+        },
+        "gcc": {
+          "pkg-path": "gcc"
         },
         "git": {
           "pkg-path": "git"

@@ -3,6 +3,8 @@ import { API_BASE_URL } from "~/api/client";
 import { GitHubMark } from "~/components/icons/GitHubMark";
 import { useAuthProviders } from "~/api/queries";
 import { BrandMark } from "~/components/BrandMark";
+import { Button } from "~/components/ui";
+import "./Login.css";
 
 /**
  * The sign-in buttons are drawn from the API rather than hardcoded, because the
@@ -17,30 +19,27 @@ export default function Login() {
     const providers = useAuthProviders();
 
     return (
-        <div class="flex flex-1 items-center justify-center bg-[var(--color-bg)]">
-            <div class="flex flex-col items-center gap-8 p-12 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl w-full max-w-[360px]">
+        <div class="login">
+            <div class="login-card">
                 {/* Lockup: the mark carries the brand, the wordmark is text colour
                     (ocidex-iz0r.3). */}
-                <div class="flex flex-col items-center gap-3 text-center text-[var(--color-text)]">
+                <div class="login-lockup">
                     <BrandMark size={44} />
                     <div>
-                        <h1 class="brand text-3xl font-bold tracking-tight leading-none mb-1.5">ocidex</h1>
-                        <p class="font-mono text-[0.8125rem] text-[var(--color-text-muted)]">Supply-chain catalog</p>
+                        <h1 class="brand">ocidex</h1>
+                        <p class="login-tagline">Supply-chain catalog</p>
                     </div>
                 </div>
 
-                {/* Divider */}
-                <div class="w-full h-px bg-[var(--color-border)]" />
+                <div class="login-rule" />
 
                 {/* Sign-in */}
-                <div class="text-center w-full">
-                    <p class="text-[0.8125rem] text-[var(--color-text-muted)] mb-5">
-                        Sign in to access the dashboard
-                    </p>
+                <div class="login-signin">
+                    <p class="login-prompt">Sign in to access the dashboard</p>
                     <Show
                         when={providers.data?.providers?.length}
                         fallback={
-                            <p class="text-[0.8125rem] text-[var(--color-text-muted)]">
+                            <p class="login-note">
                                 {providers.isError
                                     ? "Sign-in is unavailable — could not reach the API."
                                     : providers.isPending
@@ -49,13 +48,14 @@ export default function Login() {
                             </p>
                         }
                     >
-                        <div class="flex flex-col gap-2.5">
+                        <div class="login-providers">
                             <For each={providers.data?.providers}>
                                 {(p) => (
-                                    <a
+                                    <Button
+                                        as="a"
                                         href={`${API_BASE_URL}${p.loginPath}`}
                                         target="_self"
-                                        class="inline-flex items-center gap-2.5 px-5 py-2.5 bg-[var(--color-elevated)] border border-[var(--color-border)] rounded-md text-[var(--color-text)] text-sm font-medium no-underline transition-[background,border-color] duration-150 w-full justify-center hover:bg-[var(--color-surface-hover)] hover:border-[var(--color-border-hover)]"
+                                        variant={providers.data?.providers?.length === 1 ? "primary" : "secondary"}
                                     >
                                         {/* Only GitHub has a mark of its own. An
                                             operator's OIDC issuer is named, not
@@ -64,7 +64,7 @@ export default function Login() {
                                             <GitHubMark />
                                         </Show>
                                         Continue with {p.displayName}
-                                    </a>
+                                    </Button>
                                 )}
                             </For>
                         </div>

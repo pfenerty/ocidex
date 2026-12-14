@@ -11,36 +11,7 @@ import { Button, ExternalAnchor, StatusPill } from "~/components/ui";
 import { StatusChip } from "~/components/ui";
 import { VULN_DATA_STATUS } from "~/utils/status";
 import { buildTime } from "~/utils/format";
-import {
-    formatDelta,
-    UNTAGGED_VERSION,
-    versionDeltas,
-    type VersionDelta,
-} from "~/utils/versionDelta";
-import { severityPoints } from "./ArtifactChange";
-
-function DeltaCell(props: { delta: VersionDelta; value: number | undefined }) {
-    return (
-        <Show
-            when={props.value !== undefined}
-            fallback={
-                <span
-                    class="text-muted"
-                    title={props.delta.noSharedArch === true ? "no shared architecture with the previous version" : undefined}
-                >
-                    —
-                </span>
-            }
-        >
-            <span
-                class="delta-cell"
-                classList={{ "delta-zero": props.value === 0, "delta-worse": (props.value ?? 0) > 0 }}
-            >
-                {formatDelta(props.value ?? 0)}
-            </span>
-        </Show>
-    );
-}
+import { UNTAGGED_VERSION } from "~/utils/versionDelta";
 
 /**
  * Versions grouped by flavor (alpine, debian, ...): a page interleaves an
@@ -125,38 +96,6 @@ export function VersionsTab(props: {
         render: (version) => <SigningBadge status={version.signingStatus} />,
     };
 
-    // Deltas compare each row with the one below it, which is only the
-    // previous version in the default order. Sorted by severity, the row below
-    // is just the next-worst, so the columns are dropped.
-    const deltas = () => versionDeltas(severityPoints(props.versions));
-    // A row the table renders is always in props.versions; the empty fallback
-    // only keeps a lookup miss from throwing.
-    const deltaFor = (version: ArtifactVersionSummary): VersionDelta => {
-        const i = (props.versions ?? []).indexOf(version);
-        return i < 0 ? {} : deltas()[i];
-    };
-    const deltaColumns = (): Column<ArtifactVersionSummary>[] =>
-        props.sortBy !== undefined
-            ? []
-            : [
-                  {
-                      header: "Δ crit",
-                      align: "right",
-                      render: (version) => {
-                          const d = deltaFor(version);
-                          return <DeltaCell delta={d} value={d.critical} />;
-                      },
-                  },
-                  {
-                      header: "Δ high",
-                      align: "right",
-                      render: (version) => {
-                          const d = deltaFor(version);
-                          return <DeltaCell delta={d} value={d.high} />;
-                      },
-                  },
-              ];
-
     const columns = (): Column<ArtifactVersionSummary>[] => [
         {
             header: "Version",
@@ -166,7 +105,6 @@ export function VersionsTab(props: {
                 </A>
             ),
         },
-        ...deltaColumns(),
         {
             header: "Revision",
             render: (version) => (

@@ -43,9 +43,13 @@ type Config struct {
 	// ENVIRONMENT=development, so an instance that merely never set
 	// ENVIRONMENT does not expose it, and it refuses to start with any other
 	// ENVIRONMENT.
-	DevAuthEnabled     bool   `env:"DEV_AUTH_ENABLED" envDefault:"false"`
-	DatabaseURL        string `env:"DATABASE_URL,required"`
-	CORSAllowedOrigins string `env:"CORS_ALLOWED_ORIGINS" envDefault:""`
+	DevAuthEnabled bool `env:"DEV_AUTH_ENABLED" envDefault:"false"`
+	// DevSkipDigestValidation turns off the registry HEAD check on ingested
+	// container digests, so the dev rig can seed synthetic digests. Refused
+	// with any ENVIRONMENT other than development.
+	DevSkipDigestValidation bool   `env:"DEV_SKIP_DIGEST_VALIDATION" envDefault:"false"`
+	DatabaseURL             string `env:"DATABASE_URL,required"`
+	CORSAllowedOrigins      string `env:"CORS_ALLOWED_ORIGINS" envDefault:""`
 
 	// Enrichment pipeline settings.
 	EnrichmentEnabled   bool `env:"ENRICHMENT_ENABLED"   envDefault:"true"`
@@ -609,6 +613,9 @@ func (c *Config) validate() error {
 	}
 	if c.DevAuthEnabled && c.Environment != envDevelopment {
 		return fmt.Errorf("DEV_AUTH_ENABLED=true requires ENVIRONMENT=development, got %q: it exposes an unauthenticated session mint", c.Environment)
+	}
+	if c.DevSkipDigestValidation && c.Environment != envDevelopment {
+		return fmt.Errorf("DEV_SKIP_DIGEST_VALIDATION=true requires ENVIRONMENT=development, got %q: it disables the registry check on ingested digests", c.Environment)
 	}
 	if err := c.validatePerimeter(); err != nil {
 		return err
