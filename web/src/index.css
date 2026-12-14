@@ -66,6 +66,10 @@
        declaration: the var resolves at the use site. */
     --color-focus: var(--color-secondary);
 
+    /* The operate line: clusters and what runs. The only cool accent; gold
+       stays the catalog line and the interactive colour. */
+    --color-track: #36C2B4;
+
     /* --- Neutral surfaces (dark default), a cool teal bias --- */
     /* Three steps, each readable against the last: the page (bg), a region
        on it (surface), and anything that floats above a region (elevated).
@@ -159,6 +163,7 @@
    ============================================ */
 
 .light {
+    --color-track: #0F766E;
     --color-brand: #F2B705;
     --color-brand-hover: #D9A300;
     --color-brand-fg: #1C1512;

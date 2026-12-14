@@ -158,6 +158,7 @@ export default function Layout(props: ParentProps) {
                     <kbd>{isAppleShortcut() ? "\u2318K" : "Ctrl K"}</kbd>
                 </button>
                 <nav aria-busy={!settled()}>
+                    <span class="nav-group" aria-hidden="true">Catalog</span>
                     <A href="/" end aria-label="Home">
                         <Home size={16} />
                         <span>Home</span>
@@ -188,6 +189,7 @@ export default function Layout(props: ParentProps) {
                         arrives. */}
                     <span class="nav-signed-in" classList={{ "nav-pending": !settled() }}>
                     <Show when={user()}>
+                        <span class="nav-group" aria-hidden="true">Operate</span>
                         <A href="/dashboard" aria-label="Workspace">
                             <LayoutDashboard size={16} />
                             <span>Workspace</span>
