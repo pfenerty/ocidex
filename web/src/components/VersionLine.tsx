@@ -26,21 +26,27 @@ export interface LineTrack {
     behind?: number;
 }
 
-export type Posture = "critical" | "high" | "medium" | "clean" | "unscanned";
+export type Posture = "critical" | "high" | "medium" | "low" | "clean" | "unscanned";
 
-/** Worst finding in a version; unscanned when it was never matched. */
+/**
+ * Worst finding in a version. Findings on record decide the posture whatever
+ * the matched flag says; zero findings only count as clean when the version was
+ * actually matched, because "none recorded" and "never scanned" look the same.
+ */
 export function posture(v: Pick<LineVersion, "vulns" | "matched">): Posture {
-    if (v.matched === false || v.vulns === undefined) return "unscanned";
+    if (v.vulns === undefined) return "unscanned";
     if (v.vulns.critical > 0) return "critical";
     if (v.vulns.high > 0) return "high";
     if (v.vulns.medium > 0) return "medium";
-    return "clean";
+    if (v.vulns.low > 0 || v.vulns.unknown > 0) return "low";
+    return v.matched === true ? "clean" : "unscanned";
 }
 
 const POSTURE_LABEL: Record<Posture, string> = {
     critical: "critical findings",
     high: "high findings",
     medium: "medium findings",
+    low: "low findings",
     clean: VULN_DATA_STATUS.clean.label,
     unscanned: VULN_DATA_STATUS.unscanned.label,
 };

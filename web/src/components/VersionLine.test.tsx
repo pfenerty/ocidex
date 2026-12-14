@@ -16,6 +16,7 @@ describe("posture", () => {
         ["high", { vulns: { critical: 0, high: 2, medium: 0, low: 0, unknown: 0, total: 2, fixable: 0 }, matched: true }, "high"],
         ["clean", { vulns: { critical: 0, high: 0, medium: 0, low: 0, unknown: 0, total: 0, fixable: 0 }, matched: true }, "clean"],
         ["unmatched is not clean", { vulns: { critical: 0, high: 0, medium: 0, low: 0, unknown: 0, total: 0, fixable: 0 }, matched: false }, "unscanned"],
+        ["findings on record beat an unset matched flag", { vulns: { critical: 1, high: 0, medium: 0, low: 0, unknown: 0, total: 1, fixable: 0 }, matched: false }, "critical"],
         ["no summary", { matched: true }, "unscanned"],
     ] as const)("%s", (_n, input, want) => {
         expect(posture(input)).toBe(want);

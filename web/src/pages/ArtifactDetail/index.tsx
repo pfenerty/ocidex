@@ -30,6 +30,8 @@ import { criticalChange } from "~/utils/versionDelta";
 import { StatBlock, type StatRow } from "./StatBlock";
 import { isShiny } from "~/components/Shiny";
 import { VersionsTab } from "./VersionsTab";
+import { VersionLine } from "~/components/VersionLine";
+import { buildVersionLine } from "./versionLineModel";
 import { LicensesTab } from "./LicensesTab";
 import { ChangelogTab } from "./ChangelogTab";
 import { RelationshipsTab } from "./RelationshipsTab";
@@ -317,6 +319,13 @@ function ArtifactDetailPage() {
                                         vulnsMatched={vulnSummaryQuery.data?.matched}
                                         ordering={effectiveMode()}
                                     />
+                                </Show>
+
+                                <Show when={(latestVersionsQuery.data?.data.length ?? 0) > 1}>
+                                    <section class="vline-panel" aria-labelledby="vline-h">
+                                        <h2 id="vline-h">Versions and where they run</h2>
+                                        <VersionLine {...buildVersionLine(latestVersionsQuery.data?.data ?? [], runningQuery.data ?? [])} />
+                                    </section>
                                 </Show>
 
                                 <ArtifactIdentity artifact={a()} stats={<StatBlock rows={statRows(a())} />} />
