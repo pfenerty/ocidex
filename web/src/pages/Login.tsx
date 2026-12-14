@@ -55,7 +55,7 @@ export default function Login() {
                                         as="a"
                                         href={`${API_BASE_URL}${p.loginPath}`}
                                         target="_self"
-                                        variant={providers.data?.providers.length === 1 ? "primary" : "secondary"}
+                                        variant={providers.data?.providers?.length === 1 ? "primary" : "secondary"}
                                     >
                                         {/* Only GitHub has a mark of its own. An
                                             operator's OIDC issuer is named, not
