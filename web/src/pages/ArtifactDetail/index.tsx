@@ -14,8 +14,7 @@ import {
     useDashboardStats,
 } from "~/api/queries";
 import { useAuth } from "~/context/auth";
-import { StatusPill } from "~/components/ui";
-import { RunningTab, clusterNames } from "./RunningTab";
+import { RunningTab } from "./RunningTab";
 import type { ArtifactVulnSortKey, VulnSeverityFilter } from "~/api/queries";
 import type { SortDir } from "~/components/DataTable";
 import { EmptyState } from "~/components/Feedback";
@@ -230,7 +229,6 @@ function ArtifactDetailPage() {
     const { user } = useAuth();
     const signedIn = () => user() !== undefined;
     const runningQuery = useArtifactWorkloads(() => params.id, signedIn);
-    const runningClusters = () => clusterNames(runningQuery.data ?? []);
 
     const tabs = (versionCount: number): TabDef<ArtifactTab>[] => [
         { id: "versions", label: `Versions (${versionCount})` },
@@ -292,17 +290,6 @@ function ArtifactDetailPage() {
                                         newestKey={vulnSummaryQuery.data?.subjectVersion}
                                         signedIn={signedIn()}
                                     />
-                                </Show>
-
-                                <Show when={runningClusters().length > 0}>
-                                    <p class="mb-3" data-testid="running-in">
-                                        <button type="button" class="link-button" onClick={() => setTab("running")}>
-                                            <StatusPill variant="success" title={runningClusters().join(", ")}>
-                                                Running in {runningClusters().length === 1 ? "1 cluster" : `${runningClusters().length} clusters`}
-                                            </StatusPill>
-                                        </button>{" "}
-                                        <span class="text-muted text-sm">{runningClusters().join(", ")}</span>
-                                    </p>
                                 </Show>
 
                                 {/* A container's headline is the "which tag" strip above;

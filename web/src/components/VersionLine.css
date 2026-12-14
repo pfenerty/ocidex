@@ -155,3 +155,8 @@
     margin: 0 0 1rem;
     font-size: var(--text-lg);
 }
+
+.vline-counts .nz.vline-sev-critical { background: var(--color-severity-critical); color: var(--color-severity-critical-fg); }
+.vline-counts .nz.vline-sev-high { background: var(--color-severity-high); color: var(--color-severity-high-fg); }
+.vline-counts .nz.vline-sev-medium { background: var(--color-severity-medium); color: var(--color-severity-medium-fg); }
+.vline-counts .nz.vline-sev-low { background: var(--color-severity-low); color: var(--color-severity-low-fg); }

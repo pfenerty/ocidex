@@ -104,10 +104,10 @@ export function VersionLine(props: {
                                 <span class="vline-dot" aria-hidden="true" />
                                 <span class="vline-counts">
                                     <Show when={p !== "unscanned"} fallback={<span>{VULN_DATA_STATUS.unscanned.label.toLowerCase()}</span>}>
-                                        <span title="critical">{v.vulns?.critical ?? 0}</span>
-                                        <span title="high">{v.vulns?.high ?? 0}</span>
-                                        <span title="medium">{v.vulns?.medium ?? 0}</span>
-                                        <span title="low">{v.vulns?.low ?? 0}</span>
+                                        <span class={(v.vulns?.critical ?? 0) > 0 ? "vline-sev-critical nz" : "vline-sev-critical"} title="critical">{v.vulns?.critical ?? 0}</span>
+                                        <span class={(v.vulns?.high ?? 0) > 0 ? "vline-sev-high nz" : "vline-sev-high"} title="high">{v.vulns?.high ?? 0}</span>
+                                        <span class={(v.vulns?.medium ?? 0) > 0 ? "vline-sev-medium nz" : "vline-sev-medium"} title="medium">{v.vulns?.medium ?? 0}</span>
+                                        <span class={(v.vulns?.low ?? 0) > 0 ? "vline-sev-low nz" : "vline-sev-low"} title="low">{v.vulns?.low ?? 0}</span>
                                     </Show>
                                 </span>
                                 <Show when={v.signing !== undefined}>
