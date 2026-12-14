@@ -67,12 +67,16 @@
     --color-focus: var(--color-secondary);
 
     /* --- Neutral surfaces (dark default), a slight warm bias --- */
-    --color-bg: #110E0C;
-    --color-surface: #1B1714;
-    --color-surface-hover: #25201C;
-    --color-elevated: #2A2420;
-    --color-border: #322B27;
-    --color-border-hover: #463D37;
+    /* Three steps, each readable against the last: the page (bg), a region
+       on it (surface), and anything that floats above a region (elevated).
+       Borders are one notch above the surface they sit on, so grouping comes
+       from tone first and line second. */
+    --color-bg: #0E0B0A;
+    --color-surface: #1C1815;
+    --color-surface-hover: #26211D;
+    --color-elevated: #2D2723;
+    --color-border: #2B2420;
+    --color-border-hover: #40372F;
 
     /* --- Text --- */
     --color-text: #EFE8E2;
