@@ -18,8 +18,14 @@
        auto-fit fits as many >=11rem tracks as the row can hold and collapses
        the rest, so both bands fill the width evenly and neither clips. */
     grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-    gap: 0.75rem;
     margin-bottom: 1rem;
+    /* One strip, not a row of cards: the band is a single bordered surface and
+       its tiles are divided by hairlines. `overflow: hidden` clips the outer
+       half of each tile's own top/left hairline (see .tile). */
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    overflow: hidden;
 }
 
 @media (max-width: 720px) {
@@ -34,26 +40,28 @@
     align-items: flex-start;
     gap: 0.35rem;
     padding: 0.75rem 0.9rem;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    /* Each tile draws its own top and left hairline, pulled over its
+       neighbours' by -1px, so dividers stay one pixel wide however the grid
+       wraps. */
+    border-top: 1px solid var(--color-border);
+    border-left: 1px solid var(--color-border);
+    margin: -1px 0 0 -1px;
     min-width: 0;
     color: inherit;
     text-align: left;
     text-decoration: none;
+}
+
+/* A link tile (the cluster band, the component band's corpus tiles) is the only
+   kind that reacts: a tile that looks like a control and does nothing is worse
+   than a plain stat. */
+a.tile {
     cursor: pointer;
-    transition: background 0.12s, border-color 0.12s;
+    transition: background 0.12s;
 }
 
-.tile:hover {
+a.tile:hover {
     background: var(--color-surface-hover);
-    border-color: var(--color-border-hover);
-}
-
-/* Selection, not severity: this is the tile whose rows are on screen, so it
-   takes the navigation blue rather than the brand red (ocidex-ag4q.11). */
-.tile.active {
-    border-color: var(--color-secondary);
 }
 
 .tile-head {

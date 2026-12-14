@@ -311,8 +311,6 @@ function ArtifactDetailPage() {
                                     vulnsChange={headlineChange()}
                                     vulnsMatched={vulnSummaryQuery.data?.matched}
                                     ordering={effectiveMode()}
-                                    active={tab()}
-                                    onSelect={setTab}
                                 />
 
                                 <ArtifactIdentity artifact={a()} stats={<StatBlock rows={statRows(a())} />} />

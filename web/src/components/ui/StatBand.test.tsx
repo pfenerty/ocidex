@@ -1,29 +1,22 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, fireEvent, cleanup } from "@solidjs/testing-library";
+import { describe, it, expect, afterEach } from "vitest";
+import { render, cleanup } from "@solidjs/testing-library";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { StatBand, type StatTile } from "./StatBand";
 
 afterEach(cleanup);
 
-type Tab = "a" | "b";
-
-const TILES: StatTile<Tab>[] = [
-    { id: "a", head: "Alpha", value: 1, sub: "first" },
-    { id: "b", head: "Beta", value: 2, sub: "second" },
+const TILES: StatTile[] = [
+    { head: "Alpha", value: 1, sub: "first" },
+    { head: "Beta", value: 2, sub: "second" },
 ];
 
-function renderBand(tiles: StatTile<Tab>[], active?: Tab, onSelect?: (id: Tab) => void) {
-    return render(() => <StatBand tiles={tiles} active={active} onSelect={onSelect} />);
+function renderBand(tiles: StatTile[]) {
+    return render(() => <StatBand tiles={tiles} />);
 }
 
 describe("StatBand tile element", () => {
-    it("renders a tile with an id as a button", () => {
-        const { container } = renderBand(TILES);
-        expect(container.querySelectorAll("button.tile").length).toBe(2);
-    });
-
     it("renders a tile with an href as a link", () => {
         const { container } = renderBand([{ href: "/clusters/1", head: "Matched", value: 9 }]);
         const a = container.querySelector<HTMLAnchorElement>("a.tile");
@@ -40,23 +33,12 @@ describe("StatBand tile element", () => {
     });
 });
 
-describe("StatBand selection", () => {
-    it("marks only the active tile", () => {
-        const { container } = renderBand(TILES, "b");
-        const active = [...container.querySelectorAll(".tile.active")];
-        expect(active.length).toBe(1);
-        expect(active[0].textContent).toContain("Beta");
-    });
-
-    it("reports the tile id on click", () => {
-        const onSelect = vi.fn();
-        const { container } = renderBand(TILES, "a", onSelect);
-        fireEvent.click([...container.querySelectorAll("button.tile")][1]);
-        expect(onSelect).toHaveBeenCalledWith("b");
-    });
-
-    it("never marks a non-selectable tile active", () => {
-        const { container } = renderBand([{ head: "Vulnerabilities", value: 3 }], undefined);
+describe("StatBand is not a tab control", () => {
+    // The page's TabBar owns tab selection. Tiles used to mirror it with a
+    // selected outline, which put two navigation systems on one screen.
+    it("never renders a button or a selected tile", () => {
+        const { container } = renderBand(TILES);
+        expect(container.querySelector("button.tile")).toBeNull();
         expect(container.querySelector(".tile.active")).toBeNull();
     });
 });

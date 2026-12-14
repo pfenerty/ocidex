@@ -30,10 +30,9 @@ function renderBand(
     d: ComponentDetail = detail(),
     // Not a defaulted parameter: passing an explicit `undefined` to one takes
     // the default, which is exactly the case the loading test needs to exercise.
-    opts: { counts?: CorpusCounts | undefined; selected?: string[] } = {},
+    opts: { counts?: CorpusCounts | undefined } = {},
 ) {
     const c = "counts" in opts ? opts.counts : counts;
-    const selected = opts.selected ?? [];
     const { container } = render(() => (
         <Router root={(p) => <>{p.children}</>}>
             {[
@@ -51,8 +50,6 @@ function renderBand(
                                 unknown: d.unknownCount ?? 0,
                                 total: d.vulnCount ?? 0,
                             }}
-                            active="details"
-                            onSelect={(t) => selected.push(t)}
                         />
                     ),
                 },
@@ -134,15 +131,11 @@ describe("ComponentBand", () => {
         expect(two.sub(2)).toBe("declared");
     });
 
-    // The two instance-scoped tiles have a tab to open; the corpus ones have a
-    // page. Neither may be a dead button.
-    it("opens a tab from the licences and vulnerabilities tiles", () => {
-        const selected: string[] = [];
-        const b = renderBand(detail(), { selected });
-        (b.tiles[2] as HTMLElement).click();
-        (b.tiles[3] as HTMLElement).click();
-        expect(selected).toEqual(["licenses", "vulns"]);
-        expect(b.tiles.map((t) => t.tagName)).toEqual(["A", "A", "BUTTON", "BUTTON"]);
+    // The corpus tiles link to the overview page; the two instance-scoped tiles
+    // are plain stats, since the page's tab bar owns the tabs.
+    it("links only the corpus tiles", () => {
+        const b = renderBand();
+        expect(b.tiles.map((t) => t.tagName)).toEqual(["A", "A", "DIV", "DIV"]);
     });
 
     it("carries the worst severity present, not just the total", () => {

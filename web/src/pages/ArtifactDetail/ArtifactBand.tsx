@@ -33,8 +33,6 @@ export function ArtifactBand(props: {
     vulnsMatched?: boolean;
     /** The ordering the versions list resolved to, captioning the Versions tile. */
     ordering: "semver" | "all";
-    active: ArtifactTab;
-    onSelect: (tab: ArtifactTab) => void;
 }) {
     const a = () => props.artifact;
 
@@ -51,10 +49,9 @@ export function ArtifactBand(props: {
         return `${sufficient} of ${total} fully enriched`;
     };
 
-    const tiles = (): StatTile<ArtifactTab>[] => {
-        const t: StatTile<ArtifactTab>[] = [
+    const tiles = (): StatTile[] => {
+        const t: StatTile[] = [
             {
-                id: "versions",
                 head: "Versions",
                 value: a().versionCount,
                 sub: props.ordering === "semver" ? "semver order" : "all versions",
@@ -73,9 +70,8 @@ export function ArtifactBand(props: {
             // most recent versions (ocidex-7gf7.5). The two numbers legitimately
             // differ, and without a label the tab looks like it contradicts the
             // tile the reader clicked to reach it.
-            vulnTile<ArtifactTab>(
+            vulnTile(
                 props.vulns,
-                "vulns",
                 countedLabel(props.vulnsCounted) ??
                     (props.vulnsVersion !== undefined && props.vulnsVersion !== ""
                         ? props.vulnsVersion
@@ -94,5 +90,5 @@ export function ArtifactBand(props: {
         return t;
     };
 
-    return <StatBand tiles={tiles()} active={props.active} onSelect={props.onSelect} />;
+    return <StatBand tiles={tiles()} />;
 }

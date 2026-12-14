@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, fireEvent, cleanup } from "@solidjs/testing-library";
+import { describe, it, expect, afterEach } from "vitest";
+import { render, cleanup } from "@solidjs/testing-library";
 import type { ArtifactDetail, VulnSummary } from "~/api/client";
 import { ArtifactBand } from "./ArtifactBand";
 
@@ -32,8 +32,6 @@ function renderBand(over: Partial<BandProps> = {}) {
         artifact: ARTIFACT,
         vulns: VULNS,
         ordering: "semver",
-        active: "versions",
-        onSelect: () => undefined,
         ...over,
     };
     return render(() => <ArtifactBand {...props} />);
@@ -160,13 +158,9 @@ describe("ArtifactBand vulnerability tile", () => {
         expect(sub(container, "Vulnerabilities")).toBe("0 known");
     });
 
-    it("is a button, because the page now has a vulnerabilities tab", () => {
-        // The inverse of what this asserted before ocidex-unn8.6, and still the
-        // same property: the tag must match whether there is anywhere to go. A
-        // DIV here means the destination went missing and the tile silently
-        // became decoration again.
+    it("is a plain tile: the page's tab bar owns navigation", () => {
         const { container } = renderBand();
-        expect(tile(container, "Vulnerabilities").tagName).toBe("BUTTON");
+        expect(tile(container, "Vulnerabilities").tagName).toBe("DIV");
     });
 });
 
@@ -182,13 +176,6 @@ describe("ArtifactBand tile scopes", () => {
 });
 
 describe("ArtifactBand navigation", () => {
-    it("reports the tab id when a selectable tile is clicked", () => {
-        const onSelect = vi.fn();
-        const { container } = renderBand({ onSelect });
-        fireEvent.click(tile(container, "Versions"));
-        expect(onSelect).toHaveBeenCalledWith("versions");
-    });
-
     it("captions the versions tile with the ordering in effect", () => {
         // The semver/all control moved out of a second tab strip, so the band is
         // now the only thing on screen saying which ordering the list is in.

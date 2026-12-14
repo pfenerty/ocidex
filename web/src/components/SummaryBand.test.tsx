@@ -18,8 +18,6 @@ function renderBand(provenance: Provenance | undefined, signingStatus: string | 
             vulns={undefined}
             specVersion="1.6"
             ingestedAt="2026-07-31T00:00:00Z"
-            active="provenance"
-            onSelect={() => undefined}
         />
     ));
     const sub = container.querySelector(".tile-sub");
@@ -86,8 +84,6 @@ function renderVulnTile(vulns: VulnSummary | undefined) {
             vulns={vulns}
             specVersion="1.6"
             ingestedAt="2026-07-31T00:00:00Z"
-            active="provenance"
-            onSelect={() => undefined}
         />
     ));
     const tile = [...container.querySelectorAll(".tile")].find((t) =>
@@ -121,11 +117,7 @@ describe("SummaryBand vulnerability tile", () => {
         expect(tile.querySelector(".sev-critical")).not.toBeNull();
     });
 
-    it("is a button, because the page has a vulnerabilities tab to reach", () => {
-        // The inverse of what this asserted before ocidex-unn8.5. StatBand
-        // derives the element from whether the tile carries an id, so a tile
-        // that renders as a DIV here is one whose destination has gone missing —
-        // it would still look like a control and still do nothing.
-        expect(renderVulnTile(summary({ high: 2, total: 2 })).tile.tagName).toBe("BUTTON");
+    it("is a plain tile: the page's tab bar owns navigation", () => {
+        expect(renderVulnTile(summary({ high: 2, total: 2 })).tile.tagName).toBe("DIV");
     });
 });
