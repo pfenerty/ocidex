@@ -177,10 +177,13 @@ func newServices(cfg *config.Config, pool, bgPool *pgxpool.Pool, bus *event.Bus,
 	namespaceSvc := service.NewNamespaceService(pool)
 	sourceSvc := service.NewSourceService(pool)
 	insecureResolver := service.BuildInsecureHostLookup(registrySvc)
-	ociValidator := ocivalidate.NewValidator(
-		ocivalidate.WithInsecureResolver(insecureResolver),
-		ocivalidate.WithEgress(cfg.EgressPolicy),
-	)
+	var ociValidator service.DigestValidator
+	if !cfg.DevSkipDigestValidation {
+		ociValidator = ocivalidate.NewValidator(
+			ocivalidate.WithInsecureResolver(insecureResolver),
+			ocivalidate.WithEgress(cfg.EgressPolicy),
+		)
+	}
 	sbomSvc := service.NewSBOMService(pool, bus, ociValidator)
 	searchSvc := service.NewSearchService(pool, service.WithWarmDB(bgPool), service.WithFeatured(cfg.DiscoverFeatured))
 	authSvc := service.NewAuthService(pool, cfg, bus, providers)
