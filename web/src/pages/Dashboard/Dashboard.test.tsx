@@ -173,7 +173,7 @@ describe("Dashboard", () => {
             loaded({ ...moves, upgrades: [], totals: { ...moves.totals, images: 0 } }) as never,
         );
         const { getByText } = render(() => <Dashboard />);
-        expect(getByText("Nothing running or owned yet.")).toBeTruthy();
+        expect(getByText("Nothing running or owned yet")).toBeTruthy();
     });
 
     it("shows the status footer", () => {
