@@ -1,8 +1,9 @@
 import { createMemo, For, Show } from "solid-js";
+import { RunPosture } from "~/components/RunPosture";
 import { Sprite } from "~/components/Sprite";
 import { ArtifactGrid } from "~/components/ArtifactGrid";
 import { A, useSearchParams } from "@solidjs/router";
-import { useArtifactsInfinite, useMyClusters, useMySeenOnlyImages } from "~/api/queries";
+import { useArtifacts, useArtifactsInfinite, useMyClusters, useMySeenOnlyImages } from "~/api/queries";
 import { useAuth } from "~/context/auth";
 import DataTable from "~/components/DataTable";
 import type { Column, SortDir } from "~/components/DataTable";
@@ -119,6 +120,20 @@ const columns: Column<ArtifactSummary>[] = [
     {
         header: "Type",
         render: (a) => <TypeBadge type={a.type} />,
+    },
+    {
+        // Where it runs, as the teal track chips the artifact page uses. Only
+        // clusters the caller can see are named; an empty cell says nothing
+        // about clusters they cannot.
+        header: "Running",
+        mobileLabel: "Running",
+        render: (a) => (
+            <Show when={(a.runningIn ?? []).length > 0} fallback={<span class="text-muted">—</span>}>
+                <span class="run-chips">
+                    <For each={a.runningIn ?? []}>{(c) => <span class="run-chip">{c}</span>}</For>
+                </span>
+            </Show>
+        ),
     },
     {
         // The two count columns have different scopes and had no way to say so
@@ -281,6 +296,10 @@ export default function Artifacts() {
         running: param("running") === "1",
     }));
 
+    // The images in clusters the caller can see, for the posture header. Signed
+    // in only: inventory is never public.
+    const runningQuery = useArtifacts(() => ({ running: true, limit: 100, sufficient: false }));
+
     const rawArtifacts = () => query.data?.pages.flatMap((p) => p.data ?? []) ?? [];
 
     // Grouping is dropped under the severity sort. The two are incompatible by
@@ -347,6 +366,10 @@ export default function Artifacts() {
                 title="Artifacts"
                 subtitle="Software artifacts (container images, libraries, applications) tracked by OCIDex"
             />
+
+            <Show when={user() !== undefined && view() === "table"}>
+                <RunPosture rows={runningQuery.data?.data ?? []} />
+            </Show>
 
             <div class="fleet-chips" role="group" aria-label="Filter by posture">
                 <For each={POSTURE_CHIPS}>

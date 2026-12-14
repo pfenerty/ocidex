@@ -9,6 +9,7 @@ vi.mock("~/api/queries", () => ({
     useMyClusters: () => ({ data: undefined }),
     useMySeenOnlyImages: () => ({ data: undefined }),
     useArtifactsInfinite: vi.fn(),
+    useArtifacts: () => ({ data: undefined }),
 }));
 
 vi.mock("~/context/auth", () => ({ useAuth: () => ({ user: () => undefined }) }));

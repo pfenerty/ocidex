@@ -32,7 +32,7 @@ export function useArtifacts(params: Accessor<UseArtifactsParams>) {
     return createQuery(() => {
         const p = params();
         return {
-            queryKey: ["artifacts", p.name, p.type, p.limit, p.sufficient] as const,
+            queryKey: ["artifacts", p.name, p.type, p.limit, p.sufficient, p.running] as const,
             queryFn: () =>
                 unwrap(
                     client.GET("/api/v1/artifacts", {
@@ -42,6 +42,7 @@ export function useArtifacts(params: Accessor<UseArtifactsParams>) {
                                 name: p.name !== "" ? p.name : undefined,
                                 type: p.type !== "" ? p.type : undefined,
                                 sufficient: p.sufficient !== undefined ? String(p.sufficient) : undefined,
+                                running: p.running === true ? true : undefined,
                             },
                         },
                     }),
