@@ -153,6 +153,18 @@ export function ArtifactIdentity(props: { artifact: ArtifactDetail; stats?: JSX.
                     <DetailField label="CPE" when={a().cpe} valueClass="font-mono text-sm">
                         {a().cpe}
                     </DetailField>
+                    <DetailField label="Versions">{a().versionCount}</DetailField>
+                    <DetailField label="SBOMs">
+                        {a().sbomCount}
+                        <span class="text-muted">
+                            {" · "}
+                            {a().sbomCount === 0
+                                ? "none ingested"
+                                : a().sufficientSbomCount === a().sbomCount
+                                  ? "all fully enriched"
+                                  : `${a().sufficientSbomCount} fully enriched`}
+                        </span>
+                    </DetailField>
                     <DetailField label="First tracked">{formatDateTime(a().createdAt)}</DetailField>
                     <DetailField label="Internal ID" valueClass="font-mono text-sm break-all">
                         {a().id}
