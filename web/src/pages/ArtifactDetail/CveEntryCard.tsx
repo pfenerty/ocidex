@@ -65,7 +65,7 @@ function ClosedChips(props: { tally: Tally }): JSX.Element {
 function OpenedText(props: { tally: Tally; prefix?: string }): JSX.Element {
     const parts = () => SEVERITIES.filter((s) => props.tally[s] > 0).map((s) => `${props.tally[s]} ${s}`);
     return (
-        <Show when={parts().length > 0} fallback={<span class="cve-none">opened none</span>}>
+        <Show when={parts().length > 0} fallback={<span class="cve-none">no new CVEs</span>}>
             <span class="cve-opened">
                 <span class="cve-sw cve-sw-opened" /> {props.prefix ?? ""}
                 {parts().join(", ")}
@@ -167,7 +167,10 @@ export function CveEntryCard(props: {
                     when={!quiet()}
                     fallback={<span class="cve-muted cve-small">no CVE closed or opened</span>}
                 >
-                    <ClosedChips tally={e().vulns?.closed ?? tallyOf([])} />
+                    <span class="cve-chips-group">
+                        <span class="cve-muted cve-small">closed</span>
+                        <ClosedChips tally={e().vulns?.closed ?? tallyOf([])} />
+                    </span>
                     <OpenedText tally={e().vulns?.opened ?? tallyOf([])} />
                 </Show>
                 <span class="cve-head-end">
@@ -189,8 +192,8 @@ export function CveEntryCard(props: {
                             ? "Hide"
                             : props.cveOnly
                               ? rows().length > 0
-                                  ? `Show ${plural(rows().length, "row")}`
-                                  : "Show"
+                                  ? `Show ${plural(rows().length, "package")}`
+                                  : "Details"
                               : "Show changes"}
                     </button>
                 </span>

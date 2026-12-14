@@ -158,8 +158,10 @@
     border-color: color-mix(in srgb, var(--color-warning) 45%, var(--color-border));
 }
 
-.card.cve-entry-quiet {
-    opacity: 0.75;
+.cve-chips-group {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
 }
 
 .cve-head {
