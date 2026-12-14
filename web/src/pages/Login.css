@@ -1,0 +1,82 @@
+/* The sign-in card. Named rules instead of per-element arbitrary values, so the
+   page draws from the same tokens and primitives as the rest of the app. */
+
+.login {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-bg);
+}
+
+.login-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    width: 100%;
+    max-width: 360px;
+    padding: 3rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+}
+
+.login-lockup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: center;
+    color: var(--color-text);
+}
+
+.login-lockup h1 {
+    margin-bottom: 0.375rem;
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1;
+}
+
+.login-tagline {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.login-rule {
+    width: 100%;
+    height: 1px;
+    background: var(--color-border);
+}
+
+.login-signin {
+    width: 100%;
+    text-align: center;
+}
+
+.login-prompt {
+    margin: 0 0 1.25rem;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.login-note {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.login-providers {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.login-providers .btn {
+    width: 100%;
+    justify-content: center;
+    gap: 0.625rem;
+}
