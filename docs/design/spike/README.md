@@ -1,6 +1,6 @@
 # Design spike: a direction for the next UI pass
 
-Epic `ocidex-znid`. **Status: waiting on a decision.** No app code has changed.
+Epic `ocidex-znid`. **Status: decided.** Direction B (Line), cool teal ground; built in epic `ocidex-kmzz`.
 
 PR #321 evolved the existing look and the result was not a visible enough redesign. This spike
 picks a new direction before any more app code is written. The comps are static HTML in

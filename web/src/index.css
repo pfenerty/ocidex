@@ -168,27 +168,27 @@
     --color-brand-hover: #D9A300;
     --color-brand-fg: #1C1512;
 
-    --color-ink: #1C1512;
-    --color-ink-hover: #3A302B;
+    --color-ink: #0F1D23;
+    --color-ink-hover: #2A3F49;
     --color-ink-fg: #FFFFFF;
 
     --color-secondary: #7A5200;
     --color-secondary-hover: #5C3D00;
     --color-secondary-fg: #FFFFFF;
 
-    /* A light warm grey page under white cards. Elevated is white too:
+    /* A light cool grey page under white cards. Elevated is white too:
        separation from a card comes from the border and shadow popovers
        already carry. */
-    --color-bg: #F7F6F4;
+    --color-bg: #F3F7F8;
     --color-surface: #FFFFFF;
-    --color-surface-hover: #F0EEEA;
+    --color-surface-hover: #E8EFF1;
     --color-elevated: #FFFFFF;
-    --color-border: #E4E1DC;
-    --color-border-hover: #CFCAC3;
+    --color-border: #D8E3E7;
+    --color-border-hover: #BCCDD3;
 
-    --color-text: #1C1512;
-    --color-text-muted: #675B54;
-    --color-text-dim: #6F635B;
+    --color-text: #0F1D23;
+    --color-text-muted: #4B6068;
+    --color-text-dim: #587078;
 
     /* The -700 steps: the -600 steps read well on dark and fail against
        white. */
