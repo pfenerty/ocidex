@@ -1,0 +1,142 @@
+/* Versions as a line. The line is a single rule behind the dots; every fact the
+   drawing carries is also in the text of the same list item. */
+.vline {
+    --vline-dot: 1.25rem;
+    display: grid;
+    gap: 1rem;
+}
+
+.vline-stations,
+.vline-tracks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--vline-cols), minmax(0, 1fr));
+    column-gap: 0.5rem;
+}
+
+.vline-stations {
+    position: relative;
+}
+
+/* The line itself, level with the dot centres. */
+.vline-stations::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--vline-row, 3.1rem) + var(--vline-dot) / 2 - 2px);
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-secondary);
+}
+
+.vline-station,
+.vline-break {
+    display: grid;
+    grid-template-rows: auto auto var(--vline-dot) auto auto;
+    justify-items: center;
+    row-gap: 0.375rem;
+    min-width: 0;
+    text-align: center;
+}
+
+.vline-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.vline-when {
+    font-size: var(--text-xs);
+    color: var(--color-text-dim);
+}
+
+.vline-dot {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    width: var(--vline-dot);
+    height: var(--vline-dot);
+    border-radius: 50%;
+    border: 3px solid var(--color-bg);
+    background: var(--color-text-dim);
+}
+
+.vline-station[data-posture="critical"] .vline-dot { background: var(--color-severity-critical); }
+.vline-station[data-posture="high"] .vline-dot { background: var(--color-severity-high); }
+.vline-station[data-posture="medium"] .vline-dot { background: var(--color-severity-medium); }
+.vline-station[data-posture="clean"] .vline-dot { background: var(--color-success); }
+
+/* Running: a ring in the track colour; the same fact is in the screen-reader
+   text and, below, in the cluster track. */
+.vline-station[data-running="true"] .vline-dot {
+    box-shadow: 0 0 0 3px var(--color-track);
+}
+
+.vline-counts {
+    display: inline-flex;
+    gap: 2px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.vline-counts > span {
+    min-width: 1.25rem;
+    padding: 0 0.25rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+}
+
+.vline-signing {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.vline-break-mark {
+    grid-row: 3;
+    width: var(--vline-dot);
+    height: 0;
+    border-top: 3px dotted var(--color-text-dim);
+    align-self: center;
+}
+
+.vline-break .vline-label {
+    grid-row: 1;
+    color: var(--color-text-dim);
+    font-weight: 500;
+}
+
+.vline-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.vline-track {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--color-track);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.vline-track strong {
+    color: var(--color-text);
+}
+
+.vline-behind {
+    color: var(--color-warning);
+    font-weight: 600;
+}
