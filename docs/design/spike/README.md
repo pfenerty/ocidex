@@ -3,9 +3,8 @@
 Epic `ocidex-znid`. **Status: decided.** Direction B (Line), cool teal ground; built in epic `ocidex-kmzz`.
 
 PR #321 evolved the existing look and the result was not a visible enough redesign. This spike
-picks a new direction before any more app code is written. The comps are static HTML in
-[`comps/`](comps/) (open them in a browser; fonts are in `comps/fonts/`). Screenshots are in
-[`shots/`](shots/).
+picks a new direction before any more app code is written. The comps were static HTML, kept out of the repo
+(they live in the private canvas and the branch history of `ocidex-znid`).
 
 ## What the direction has to satisfy
 
@@ -54,14 +53,6 @@ No image generation was available, so these are code-led HTML comps, per the ski
 Same data in all of them: the dev rig's real artifacts, counts and CVEs, extended with synthetic
 rows, timings and clusters (each page says so).
 
-| | Artifact page | Artifacts list |
-|---|---|---|
-| **A. Swatch** | [a-artifact](comps/a-artifact.html) | [a-list](comps/a-list.html) |
-| **B. Line** (cool) | [b-artifact](comps/b-artifact.html) | [b-list](comps/b-list.html) |
-| **B. Line** (warm ground) | [bw-artifact](comps/bw-artifact.html) | [bw-list](comps/bw-list.html) |
-| **C. The usual** | [c-artifact](comps/c-artifact.html) | [c-list](comps/c-list.html) |
-
-![All three at thumbnail size](shots/sheet.png)
 
 ### A. Swatch
 
@@ -69,7 +60,6 @@ A committed gold header band, warm bronze surfaces, and a deck of paint-chip car
 colour of the worst finding, an ivory label with version and counts, and a flag for where it runs.
 The list opens with swatch-and-label filter chips and tints each row's left edge by posture.
 
-![A artifact](shots/a-artifact.png)
 
 ### B. Line
 
@@ -79,15 +69,12 @@ stated ("2 behind"). Versions read as an evolution chain, which carries the Poke
 any imagery. In the list, each row carries a small version line, and the page opens with what you
 run (worst finding per running image) and how much of it is assessed.
 
-![B artifact](shots/b-artifact.png)
-![B list](shots/b-list.png)
 
 ### C. The usual
 
 Neutral dark, icon sidebar, four stat cards, one indigo accent. It is competent and it is what the
 brief rules out. It is here so the choice is made against the real default, not an imagined one.
 
-![C artifact](shots/c-artifact.png)
 
 ## Assessment
 
