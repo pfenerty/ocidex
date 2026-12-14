@@ -54,9 +54,9 @@
 
     /* The primary action. Inverted text-on-page, the highest-contrast control
        on any surface without spending a hue. */
-    --color-ink: #EFE8E2;
+    --color-ink: #E7F0F3;
     --color-ink-hover: #FFFFFF;
-    --color-ink-fg: #141110;
+    --color-ink-fg: #0A1418;
 
     --color-secondary: #F7C62F;
     --color-secondary-hover: #FFD655;
@@ -66,25 +66,25 @@
        declaration: the var resolves at the use site. */
     --color-focus: var(--color-secondary);
 
-    /* --- Neutral surfaces (dark default), a slight warm bias --- */
+    /* --- Neutral surfaces (dark default), a cool teal bias --- */
     /* Three steps, each readable against the last: the page (bg), a region
        on it (surface), and anything that floats above a region (elevated).
        Borders are one notch above the surface they sit on, so grouping comes
        from tone first and line second. */
-    --color-bg: #0E0B0A;
-    --color-surface: #1C1815;
-    --color-surface-hover: #26211D;
-    --color-elevated: #2D2723;
-    --color-border: #2B2420;
-    --color-border-hover: #40372F;
+    --color-bg: #0A1418;
+    --color-surface: #0F1D23;
+    --color-surface-hover: #15272F;
+    --color-elevated: #1C3440;
+    --color-border: #1F3843;
+    --color-border-hover: #2E4E5C;
 
     /* --- Text --- */
-    --color-text: #EFE8E2;
-    --color-text-muted: #A3968D;
+    --color-text: #E7F0F3;
+    --color-text-muted: #9CB2BC;
     /* A visible step below muted that still clears AA on bg (5.17) and surface
        (4.90). Not held to AA on elevated or surface-hover; that would collapse
        it into muted. */
-    --color-text-dim: #918479;
+    --color-text-dim: #7C95A3;
 
     /* --- Semantic --- */
     --color-success: #4CC38A;
