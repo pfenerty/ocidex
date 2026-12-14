@@ -119,18 +119,14 @@
     min-height: 100vh;
 }
 
-/* The shell is one bar across the top, so tables get the full width of the
-   window. Mark, nav, search, then the More menu and the session on the right. */
+/* The shell's navigation element. Above 768px it is the left rail (see the
+   min-width block below); under it, one row that opens into a drawer. */
 .topbar {
     position: sticky;
     top: 0;
     z-index: 40;
     display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.5rem 1.25rem;
     background: var(--color-bg);
-    border-bottom: 1px solid var(--color-border);
 }
 
 .topbar-brand {
@@ -155,7 +151,7 @@
     line-height: 1;
 }
 
-/* The descriptor has no room in one bar; the mobile drawer shows it. */
+/* The descriptor is hidden in the rail and the mobile row; the drawer shows it. */
 .topbar-brand p {
     display: none;
     font-family: var(--font-mono);
@@ -245,8 +241,6 @@
 
     .topbar {
         grid-column: 1;
-        position: sticky;
-        top: 0;
         height: 100vh;
         flex-direction: column;
         align-items: stretch;
@@ -566,8 +560,7 @@
         flex-direction: row;
         align-items: center;
         gap: 0.25rem;
-        padding-inline: 0.25rem 0.5rem;
-        border-right: none;
+        padding: 0.5rem 0.5rem 0.5rem 0.25rem;
         border-bottom: 1px solid var(--color-border);
         overflow: visible;
     }
