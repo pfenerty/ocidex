@@ -51,6 +51,12 @@
     max-width: 72ch;
 }
 
+/* Detail fields under the title row sit a clear step below it; without the
+   gap the subtitle and the first field label read as one block. */
+.page-header-footer {
+    margin-top: 1.25rem;
+}
+
 .page-header-row {
     display: flex;
     align-items: center;

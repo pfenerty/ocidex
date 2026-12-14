@@ -138,7 +138,9 @@ export function PageHeader(props: {
                 </div>
                 <Show when={props.actions !== undefined}>{props.actions}</Show>
             </div>
-            {props.footer}
+            <Show when={props.footer !== undefined}>
+                <div class="page-header-footer">{props.footer}</div>
+            </Show>
         </div>
     );
 }
