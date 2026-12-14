@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -22,53 +22,30 @@ function read(rel: string): string {
     return readFileSync(join(SRC, rel), "utf-8");
 }
 
-/** Every .css/.tsx under src, so a new file cannot slip past the sweep. */
-function sources(dir = SRC, acc: string[] = []): string[] {
-    for (const entry of readdirSync(dir)) {
-        const full = join(dir, entry);
-        if (statSync(full).isDirectory()) sources(full, acc);
-        else if (/\.(css|tsx)$/.test(entry) && !entry.endsWith(".test.tsx")) acc.push(full);
-    }
-    return acc;
-}
-
-// The brand token belongs to the mark, and the mark is now one ink colour, so
-// nothing paints with it. Each past use (the sidebar slab, a red "Dex" in the
-// wordmark, an H1 underline, the spinner) read as "error" or "click".
-describe("brand red is not used", () => {
-    it("by any rule in index.css", () => {
-        const css = read("index.css");
-        const uses = [...css.matchAll(/([^{}]+)\{[^{}]*var\(--color-brand[^)]*\)[^{}]*\}/g)].map((m) =>
-            m[1].replace(/\/\*[\s\S]*?\*\//g, "").trim(),
-        );
-        expect(uses).toEqual([]);
-    });
-
-    it("by any other file", () => {
-        const offenders = sources()
-            .filter((f) => !f.endsWith("index.css"))
-            .filter((f) => readFileSync(f, "utf-8").includes("--color-brand"))
-            .map((f) => f.slice(SRC.length + 1));
-        expect(offenders).toEqual([]);
-    });
-});
-
-describe("the primary action is ink, not brand red", () => {
-    // ocidex-iz0r.2: every CTA was brand red, so its disabled state was a muddy
-    // maroon and a view with two CTAs had two competing reds.
+// Brand gold fills the primary action and the mark. It is never a status
+// colour: severity, success and danger each have their own tokens, so gold
+// cannot be mistaken for a finding.
+describe("brand gold is the primary action", () => {
     it.each([".btn-primary {", ".btn-primary:hover {"])("index.css: %s", (selector) => {
         const css = read("index.css");
         const at = css.indexOf(selector);
         expect(at, `no rule ${selector}`).toBeGreaterThan(-1);
         const body = css.slice(at, css.indexOf("}", at));
-        expect(body).toContain("--color-ink");
-        expect(body).not.toContain("--color-brand");
+        expect(body).toContain("--color-brand");
+        expect(body).not.toContain("--color-ink");
+    });
+
+    it("is not borrowed by severity or job-state vocabularies", () => {
+        for (const f of ["components/VulnBadge.css", "pages/admin/jobs/jobCells.tsx"]) {
+            expect(read(f), f).not.toContain("--color-brand");
+        }
     });
 });
 
 describe("navigation and state use the secondary token", () => {
     // Each of these once shipped brand red, so red marked "where you are" with
-    // exactly the same colour as "this deletes something".
+    // exactly the same colour as "this deletes something". Now they share the
+    // secondary token (gold), which has no overlap with the severity ramp.
     it.each([
         ["index.css", ".tab-bar button.active"],
         ["components/TileBand.css", ".tile.active"],

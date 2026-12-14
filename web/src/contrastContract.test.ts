@@ -95,11 +95,11 @@ const FOREGROUNDS = [
 ];
 
 /**
- * Brand red is never small text: it is the mark, and its remaining text uses
- * are large display wordmarks, which are WCAG "large" and so take the 3:1
- * threshold. It is listed rather than dropped so the distinction stays stated.
+ * Brand gold is a fill, never text (on light it is too pale to read), so it is
+ * checked below as a fill under --color-brand-fg. The hover step of the text
+ * gold is held to the large-text 3:1 floor.
  */
-const LARGE_FOREGROUNDS = ["--color-brand"];
+const LARGE_FOREGROUNDS = ["--color-secondary-hover"];
 
 /**
  * A foreground painted *on* a filled background. Each `-fg` token names the
@@ -109,6 +109,8 @@ const ON_PAIRS: [string, string][] = [
     ["--color-ink-fg", "--color-ink"],
     ["--color-ink-fg", "--color-ink-hover"],
     ["--color-secondary-fg", "--color-secondary"],
+    ["--color-brand-fg", "--color-brand"],
+    ["--color-brand-fg", "--color-brand-hover"],
     ["--color-text", "--color-elevated"],
     ["--color-severity-critical-fg", "--color-severity-critical"],
     ["--color-severity-high-fg", "--color-severity-high"],

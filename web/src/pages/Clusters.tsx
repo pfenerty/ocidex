@@ -2,12 +2,12 @@ import { Show } from "solid-js";
 import { A } from "@solidjs/router";
 import DataTable from "~/components/DataTable";
 import type { Column } from "~/components/DataTable";
-import { Button, PageHeader, StatusChip, StatusPill } from "~/components/ui";
+import { Button, PageHeader, StatusChip, StatusPill, toneFill } from "~/components/ui";
 import "./ClusterDetail/ClusterDetail.css";
 import { relativeDate } from "~/utils/format";
 import type { Cluster } from "~/api/client";
 import { useListClusters } from "~/api/queries";
-import { AGENT_HEALTH_STATUS } from "~/utils/status";
+import { AGENT_HEALTH_STATUS, MATCH_STATUS } from "~/utils/status";
 
 type ClusterHealth = Cluster["health"];
 
@@ -73,13 +73,13 @@ export function CoverageCell(props: { cluster: Cluster }) {
                     <div class="grid gap-1">
                         <div class="coverage-bar compact" role="img" aria-label={`${Math.round(pct(c().matched))}% matched`}>
                             <Show when={c().matched > 0}>
-                                <i class="coverage-bar-matched" style={{ width: `${pct(c().matched)}%` }} />
+                                <i class={toneFill(MATCH_STATUS.exact.tone)} style={{ width: `${pct(c().matched)}%` }} />
                             </Show>
                             <Show when={c().unknown > 0}>
-                                <i class="coverage-bar-unknown" style={{ width: `${pct(c().unknown)}%` }} />
+                                <i class={toneFill(MATCH_STATUS.unknown.tone)} style={{ width: `${pct(c().unknown)}%` }} />
                             </Show>
                             <Show when={c().unresolvable > 0}>
-                                <i class="coverage-bar-unresolvable" style={{ width: `${pct(c().unresolvable)}%` }} />
+                                <i class={toneFill(MATCH_STATUS.unresolvable.tone)} style={{ width: `${pct(c().unresolvable)}%` }} />
                             </Show>
                         </div>
                         <span class="text-muted text-sm">{Math.round(pct(c().matched))}% matched</span>
