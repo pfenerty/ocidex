@@ -9,6 +9,7 @@ vi.mock("~/api/queries", () => ({
     useMyClusters: () => ({ data: undefined }),
     useMySeenOnlyImages: () => ({ data: undefined }),
     useArtifactsInfinite: vi.fn(),
+    useArtifacts: () => ({ data: undefined }),
 }));
 
 vi.mock("~/context/auth", () => ({ useAuth: () => ({ user: () => undefined }) }));
@@ -433,5 +434,39 @@ describe("Artifacts severity column", () => {
         const { container } = renderArtifacts();
         expect(container.querySelectorAll("tr.group-header-row").length).toBe(0);
         expect(mockUseArtifacts.mock.calls[0][0]().sort).toBe("severity");
+    });
+
+    describe("posture chips", () => {
+        it("pass the filter to the list query so the count covers the whole catalog", () => {
+            router.searchParams.minSeverity = "critical";
+            router.searchParams.running = "1";
+            mockUseArtifacts.mockReturnValue(makeQuery({ data: page([makeArtifact()]) }) as never);
+            renderArtifacts();
+            const p = mockUseArtifacts.mock.calls[0][0]();
+            expect(p.minSeverity).toBe("critical");
+            expect(p.running).toBe(true);
+        });
+
+        it("ignores a hand-edited severity", () => {
+            router.searchParams.minSeverity = "bogus";
+            mockUseArtifacts.mockReturnValue(makeQuery({ data: page([makeArtifact()]) }) as never);
+            renderArtifacts();
+            expect(mockUseArtifacts.mock.calls[0][0]().minSeverity).toBeUndefined();
+        });
+
+        it("toggles a chip on and off through the URL", () => {
+            mockUseArtifacts.mockReturnValue(makeQuery({ data: page([makeArtifact()]) }) as never);
+            const { getByText } = renderArtifacts();
+            getByText("Critical findings").click();
+            expect(router.setSearchParams).toHaveBeenCalledWith({ minSeverity: "critical" });
+        });
+
+        it("reports pressed state to assistive tech", () => {
+            router.searchParams.signing = "unsigned";
+            mockUseArtifacts.mockReturnValue(makeQuery({ data: page([makeArtifact()]) }) as never);
+            const { getByText } = renderArtifacts();
+            expect(getByText("Unsigned").getAttribute("aria-pressed")).toBe("true");
+            expect(getByText("Critical findings").getAttribute("aria-pressed")).toBe("false");
+        });
     });
 });

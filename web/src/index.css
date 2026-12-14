@@ -50,41 +50,45 @@
        measures every pairing. */
     --color-brand: #F7C62F;
     --color-brand-hover: #FFD655;
-    --color-brand-fg: #141110;
+    --color-brand-fg: #0A1418;
 
     /* The primary action. Inverted text-on-page, the highest-contrast control
        on any surface without spending a hue. */
-    --color-ink: #EFE8E2;
+    --color-ink: #E7F0F3;
     --color-ink-hover: #FFFFFF;
-    --color-ink-fg: #141110;
+    --color-ink-fg: #0A1418;
 
     --color-secondary: #F7C62F;
     --color-secondary-hover: #FFD655;
-    --color-secondary-fg: #141110;
+    --color-secondary-fg: #0A1418;
 
     /* The keyboard ring. An alias, so the light palette needs no second
        declaration: the var resolves at the use site. */
     --color-focus: var(--color-secondary);
 
-    /* --- Neutral surfaces (dark default), a slight warm bias --- */
+    /* The operate line: clusters and what runs. The only cool accent; gold
+       stays the catalog line and the interactive colour. */
+    --color-track: #36C2B4;
+
+    /* --- Neutral surfaces (dark default), a cool teal bias --- */
     /* Three steps, each readable against the last: the page (bg), a region
        on it (surface), and anything that floats above a region (elevated).
        Borders are one notch above the surface they sit on, so grouping comes
        from tone first and line second. */
-    --color-bg: #0E0B0A;
-    --color-surface: #1C1815;
-    --color-surface-hover: #26211D;
-    --color-elevated: #2D2723;
-    --color-border: #2B2420;
-    --color-border-hover: #40372F;
+    --color-bg: #0A1418;
+    --color-surface: #0F1D23;
+    --color-surface-hover: #15272F;
+    --color-elevated: #1C3440;
+    --color-border: #1F3843;
+    --color-border-hover: #2E4E5C;
 
     /* --- Text --- */
-    --color-text: #EFE8E2;
-    --color-text-muted: #A3968D;
+    --color-text: #E7F0F3;
+    --color-text-muted: #9CB2BC;
     /* A visible step below muted that still clears AA on bg (5.17) and surface
        (4.90). Not held to AA on elevated or surface-hover; that would collapse
        it into muted. */
-    --color-text-dim: #918479;
+    --color-text-dim: #7C95A3;
 
     /* --- Semantic --- */
     --color-success: #4CC38A;
@@ -95,19 +99,19 @@
     --color-danger-bg: rgba(255, 122, 102, 0.10);
     --color-danger-hover: #FF9A8A;
     --color-info: var(--color-secondary);
-    --color-info-bg: rgba(239, 232, 226, 0.08);
+    --color-info-bg: rgba(231, 240, 243, 0.08);
 
     /* --- Severity: one warm ramp, critical to low ---
        Each step carries its own foreground. In this theme the ramp is light
        enough that every step takes dark text. */
     --color-severity-critical: #FF6A4D;
-    --color-severity-critical-fg: #141110;
+    --color-severity-critical-fg: #0A1418;
     --color-severity-high: #EE8A4A;
-    --color-severity-high-fg: #141110;
+    --color-severity-high-fg: #0A1418;
     --color-severity-medium: #C98A55;
-    --color-severity-medium-fg: #141110;
+    --color-severity-medium-fg: #0A1418;
     --color-severity-low: #9C7C66;
-    --color-severity-low-fg: #141110;
+    --color-severity-low-fg: #0A1418;
 
     /* --- Change --- */
     --color-worse: #F28B3C;
@@ -159,31 +163,32 @@
    ============================================ */
 
 .light {
+    --color-track: #0F766E;
     --color-brand: #F2B705;
     --color-brand-hover: #D9A300;
-    --color-brand-fg: #1C1512;
+    --color-brand-fg: #0F1D23;
 
-    --color-ink: #1C1512;
-    --color-ink-hover: #3A302B;
+    --color-ink: #0F1D23;
+    --color-ink-hover: #2A3F49;
     --color-ink-fg: #FFFFFF;
 
     --color-secondary: #7A5200;
     --color-secondary-hover: #5C3D00;
     --color-secondary-fg: #FFFFFF;
 
-    /* A light warm grey page under white cards. Elevated is white too:
+    /* A light cool grey page under white cards. Elevated is white too:
        separation from a card comes from the border and shadow popovers
        already carry. */
-    --color-bg: #F7F6F4;
+    --color-bg: #F3F7F8;
     --color-surface: #FFFFFF;
-    --color-surface-hover: #F0EEEA;
+    --color-surface-hover: #E8EFF1;
     --color-elevated: #FFFFFF;
-    --color-border: #E4E1DC;
-    --color-border-hover: #CFCAC3;
+    --color-border: #D8E3E7;
+    --color-border-hover: #BCCDD3;
 
-    --color-text: #1C1512;
-    --color-text-muted: #675B54;
-    --color-text-dim: #6F635B;
+    --color-text: #0F1D23;
+    --color-text-muted: #4B6068;
+    --color-text-dim: #587078;
 
     /* The -700 steps: the -600 steps read well on dark and fail against
        white. */
@@ -195,7 +200,7 @@
     --color-danger-bg: rgba(185, 28, 28, 0.08);
     --color-danger-hover: #991B1B;
     --color-info: var(--color-secondary);
-    --color-info-bg: rgba(28, 21, 18, 0.06);
+    --color-info-bg: rgba(15, 29, 35, 0.06);
 
     /* The two deep steps take white; the two pale steps take ink. */
     --color-severity-critical: #B42318;
@@ -203,9 +208,9 @@
     --color-severity-high: #C2410C;
     --color-severity-high-fg: #FFFFFF;
     --color-severity-medium: #DE8F45;
-    --color-severity-medium-fg: #1C1512;
+    --color-severity-medium-fg: #0F1D23;
     --color-severity-low: #DCC3A6;
-    --color-severity-low-fg: #1C1512;
+    --color-severity-low-fg: #0F1D23;
 
     --color-worse: #B54708;
     --color-worse-bg: #FEF0E1;
@@ -213,7 +218,7 @@
     --color-shiny-bg: #FFF5D6;
 
     --color-accent-amber: #B45309;
-    --color-chrome-deep: #1C1512;
+    --color-chrome-deep: #0F1D23;
 }
 
 /* ============================================

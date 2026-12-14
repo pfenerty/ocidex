@@ -14,8 +14,7 @@ import {
     useDashboardStats,
 } from "~/api/queries";
 import { useAuth } from "~/context/auth";
-import { StatusPill } from "~/components/ui";
-import { RunningTab, clusterNames } from "./RunningTab";
+import { RunningTab } from "./RunningTab";
 import type { ArtifactVulnSortKey, VulnSeverityFilter } from "~/api/queries";
 import type { SortDir } from "~/components/DataTable";
 import { EmptyState } from "~/components/Feedback";
@@ -30,6 +29,8 @@ import { criticalChange } from "~/utils/versionDelta";
 import { StatBlock, type StatRow } from "./StatBlock";
 import { isShiny } from "~/components/Shiny";
 import { VersionsTab } from "./VersionsTab";
+import { VersionLine } from "~/components/VersionLine";
+import { buildVersionLine } from "./versionLineModel";
 import { LicensesTab } from "./LicensesTab";
 import { ChangelogTab } from "./ChangelogTab";
 import { RelationshipsTab } from "./RelationshipsTab";
@@ -228,7 +229,6 @@ function ArtifactDetailPage() {
     const { user } = useAuth();
     const signedIn = () => user() !== undefined;
     const runningQuery = useArtifactWorkloads(() => params.id, signedIn);
-    const runningClusters = () => clusterNames(runningQuery.data ?? []);
 
     const tabs = (versionCount: number): TabDef<ArtifactTab>[] => [
         { id: "versions", label: `Versions (${versionCount})` },
@@ -292,17 +292,6 @@ function ArtifactDetailPage() {
                                     />
                                 </Show>
 
-                                <Show when={runningClusters().length > 0}>
-                                    <p class="mb-3" data-testid="running-in">
-                                        <button type="button" class="link-button" onClick={() => setTab("running")}>
-                                            <StatusPill variant="success" title={runningClusters().join(", ")}>
-                                                Running in {runningClusters().length === 1 ? "1 cluster" : `${runningClusters().length} clusters`}
-                                            </StatusPill>
-                                        </button>{" "}
-                                        <span class="text-muted text-sm">{runningClusters().join(", ")}</span>
-                                    </p>
-                                </Show>
-
                                 {/* A container's headline is the "which tag" strip above;
                                     a second strip restated its newest-version vulnerability
                                     count. Other artifacts have no such strip, so they keep
@@ -317,6 +306,13 @@ function ArtifactDetailPage() {
                                         vulnsMatched={vulnSummaryQuery.data?.matched}
                                         ordering={effectiveMode()}
                                     />
+                                </Show>
+
+                                <Show when={(latestVersionsQuery.data?.data.length ?? 0) > 1}>
+                                    <section class="vline-panel" aria-labelledby="vline-h">
+                                        <h2 id="vline-h">Versions and where they run</h2>
+                                        <VersionLine {...buildVersionLine(latestVersionsQuery.data?.data ?? [], runningQuery.data ?? [])} />
+                                    </section>
                                 </Show>
 
                                 <ArtifactIdentity artifact={a()} stats={<StatBlock rows={statRows(a())} />} />

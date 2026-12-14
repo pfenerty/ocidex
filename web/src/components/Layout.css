@@ -119,18 +119,14 @@
     min-height: 100vh;
 }
 
-/* The shell is one bar across the top, so tables get the full width of the
-   window. Mark, nav, search, then the More menu and the session on the right. */
+/* The shell's navigation element. Above 768px it is the left rail (see the
+   min-width block below); under it, one row that opens into a drawer. */
 .topbar {
     position: sticky;
     top: 0;
     z-index: 40;
     display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.5rem 1.25rem;
     background: var(--color-bg);
-    border-bottom: 1px solid var(--color-border);
 }
 
 .topbar-brand {
@@ -155,7 +151,7 @@
     line-height: 1;
 }
 
-/* The descriptor has no room in one bar; the mobile drawer shows it. */
+/* The descriptor is hidden in the rail and the mobile row; the drawer shows it. */
 .topbar-brand p {
     display: none;
     font-family: var(--font-mono);
@@ -227,25 +223,129 @@
     box-shadow: inset 0 -2px 0 var(--color-secondary);
 }
 
-/* Icons belong to the drawer, where the links stack; in the bar the labels
-   are enough. */
+/* The group labels exist for the desktop rail only. */
+.topbar nav .nav-group {
+    display: none;
+}
+
+/* Desktop: the shell is a left rail drawn as a line map. Catalog is the gold
+   line, Operate the teal one; each link is a station on it. The same element
+   as the mobile drawer, so the links, footer and ordering stay in one place.
+   Icons stay hidden here: the station is the marker. */
 @media (min-width: 769px) {
+    .layout {
+        display: grid;
+        grid-template-columns: 216px minmax(0, 1fr);
+        align-items: start;
+    }
+
+    .topbar {
+        grid-column: 1;
+        height: 100vh;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+        padding: 1.25rem 0.75rem 0.75rem 1rem;
+        border-bottom: none;
+        border-right: 1px solid var(--color-border);
+        background: var(--color-bg);
+        overflow-y: auto;
+    }
+
+    .main-content {
+        grid-column: 2;
+    }
+
     .topbar nav a svg {
         display: none;
     }
 
-    /* Search follows the nav on the right. In the markup it comes first,
-       which is the order the mobile bar and drawer want. */
-    .topbar nav {
+    .topbar .topbar-search {
         order: 1;
+        box-sizing: border-box;
+        width: 100%;
+        margin-left: 0;
     }
 
-    .topbar-search {
+    .topbar nav {
         order: 2;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        flex: 1;
     }
 
     .topbar-footer {
         order: 3;
+        flex-wrap: wrap;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--color-border);
+    }
+
+    .topbar nav .nav-group {
+        display: block;
+        margin: 1rem 0 0.375rem;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-text-dim);
+    }
+
+    .topbar nav .nav-group:first-child {
+        margin-top: 0.25rem;
+    }
+
+    .topbar nav a {
+        --line: var(--color-secondary);
+        position: relative;
+        padding: 0.4rem 0.5rem 0.4rem 1.875rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .topbar nav .nav-signed-in a {
+        --line: var(--color-track);
+    }
+
+    /* The station. */
+    .topbar nav a::before {
+        content: "";
+        position: absolute;
+        left: 0.25rem;
+        top: 50%;
+        box-sizing: border-box;
+        width: 0.75rem;
+        height: 0.75rem;
+        margin-top: -0.375rem;
+        border: 2px solid var(--line);
+        border-radius: 50%;
+        background: var(--color-bg);
+        z-index: 1;
+    }
+
+    /* The line to the next station. */
+    .topbar nav a::after {
+        content: "";
+        position: absolute;
+        left: calc(0.25rem + 0.375rem - 1px);
+        top: 50%;
+        width: 2px;
+        height: 100%;
+        background: var(--line);
+    }
+
+    .topbar nav a[href="/diff"]::after,
+    .topbar nav .nav-signed-in > a:last-child::after {
+        display: none;
+    }
+
+    .topbar nav a.active::before {
+        background: var(--line);
+    }
+
+    /* Role emphasis keeps its meaning without the bottom bar. */
+    .topbar nav a[data-lead] {
+        box-shadow: inset 2px 0 0 var(--line);
     }
 }
 
@@ -460,8 +560,7 @@
         flex-direction: row;
         align-items: center;
         gap: 0.25rem;
-        padding-inline: 0.25rem 0.5rem;
-        border-right: none;
+        padding: 0.5rem 0.5rem 0.5rem 0.25rem;
         border-bottom: 1px solid var(--color-border);
         overflow: visible;
     }
