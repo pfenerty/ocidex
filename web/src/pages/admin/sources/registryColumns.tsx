@@ -14,7 +14,8 @@ import {
     useRegenerateWebhookSecret,
 } from "~/api/queries";
 import { hasWebhook, regTypeLabel } from "./registryTypes";
-import { Button } from "~/components/ui";
+import { Button, StatusChip } from "~/components/ui";
+import { ENABLED_STATUS } from "~/utils/status";
 import { formatDateTime } from "~/utils/format";
 import { useConfirm } from "~/context/confirm";
 
@@ -81,9 +82,7 @@ export function registryColumns(opts: {
         {
             header: "Status",
             render: (reg) => (
-                <span class={reg.enabled ? "text-[var(--color-success)]" : "text-[var(--color-text-muted)]"}>
-                    {reg.enabled ? "Enabled" : "Disabled"}
-                </span>
+                <StatusChip status={ENABLED_STATUS[reg.enabled ? "enabled" : "disabled"]} />
             ),
         },
         ...(opts.gapsFor !== undefined

@@ -28,6 +28,12 @@ export interface Status {
     title: string;
 }
 
+/** A feature or integration that is switched on or off. */
+export const ENABLED_STATUS: Record<"enabled" | "disabled", Status> = {
+    enabled: { label: "Enabled", tone: "ok", title: "Switched on" },
+    disabled: { label: "Disabled", tone: "off", title: "Switched off" },
+};
+
 /** How a running workload relates to the catalog (ADR-044). */
 export const MATCH_STATUS: Record<WorkloadMatchState, Status> = {
     exact: {
