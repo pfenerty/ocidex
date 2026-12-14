@@ -21,11 +21,13 @@
                                     mark. Pokemon-logo yellow, a fill that
                                     always carries --color-brand-fg.
 
-         --color-secondary        — navigation and state: links, active tabs,
-                                    active tiles, selected filters, focus
-                                    rings. Gold on dark; a deep gold on light,
-                                    where the brand fill itself would not read
-                                    as text.
+         --color-secondary        — navigation and state: active tabs and
+                                    nav, selected filters, focus rings, and
+                                    the hover colour of a link. Links at rest
+                                    are ink with a quiet underline, so a table
+                                    of links stays a table of data. Gold on
+                                    dark; a deep gold on light, where the
+                                    brand fill itself would not read as text.
 
          ink  (--color-ink)       — body-weight emphasis and inverted surfaces.
                                     No longer the primary action.
@@ -272,7 +274,7 @@
     }
 
     a {
-        color: var(--color-secondary);
+        color: var(--color-ink);
         text-decoration: none;
     }
 
