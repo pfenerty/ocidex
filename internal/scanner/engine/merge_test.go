@@ -65,6 +65,13 @@ func TestMergeAttestations(t *testing.T) {
 			want: nil,
 		},
 		{
+			name: "github purl with a subpath is a file reference, not a package",
+			docs: []attestedSBOM{doc(sourceBuildKit, "sha256:b",
+				purlPkg("brotli.yaml", "aff16b7", "pkg:github/chainguard-dev/stereo@aff16b7#brotli.yaml", ""),
+				purlPkg("stereo", "aff16b7", "pkg:github/chainguard-dev/stereo@aff16b7", ""))},
+			want: []string{"stereo@aff16b7 attestation:buildkit"},
+		},
+		{
 			name: "first document wins between documents",
 			docs: []attestedSBOM{
 				doc(sourceBuildKit, "sha256:b", purlPkg("x", "1", "pkg:npm/x@1", "")),

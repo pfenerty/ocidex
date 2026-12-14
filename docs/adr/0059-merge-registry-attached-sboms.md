@@ -97,7 +97,9 @@ Attestation packages are merged into the syft result before it is encoded, so th
 produces one document. A package is added only when the scan has no package with the same
 purl type, namespace, name and version, ignoring qualifiers. When both have it, the scan's
 copy is kept, because it carries layer and file evidence (ADR-0034) and the attestation's
-copy does not. Packages without a purl are not merged.
+copy does not. Packages without a purl are not merged, nor are `pkg:github` purls with a
+subpath: those name a file in a repository (a Chainguard base image's melange recipes, such as
+`brotli.yaml`), not a package.
 
 ### Rule M4: build-stage documents are never merged
 
