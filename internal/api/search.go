@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -406,48 +408,67 @@ func (h *Handler) ListMyArtifacts(ctx context.Context, input *ListMyArtifactsInp
 	return h.listArtifacts(ctx, &input.ListArtifactsInput, ownedFilterFromContext(ctx))
 }
 
-func (h *Handler) listArtifacts(ctx context.Context, input *ListArtifactsInput, vis service.VisibilityFilter) (*ListArtifactsOutput, error) {
-	// The severity sort pages by offset, the default sort by keyset, so the
-	// cursor carries a different tuple in each (ADR-043 rule 1: the severity
-	// columns are a rollup a refresh pass rewrites under the reader, which
-	// makes a keyset position ill-defined). Both still travel as one opaque
-	// cursor, so the client's "load more" is unchanged; a cursor minted under
-	// the other sort fails the arity check and returns 400 rather than a
-	// silently wrong page.
-	sortSeverity := input.Sort == artifactSortSeverity
+// artifactFilterFromInput turns the request into the service's filter: it
+// validates the signing value and decodes the cursor, which is where the two
+// pagination styles diverge.
+func artifactFilterFromInput(input *ListArtifactsInput, vis service.VisibilityFilter) (filter service.ArtifactFilter, hasCursor bool, err error) {
+	// Every sort beyond the default pages by offset, the default sort by
+	// keyset, so the cursor carries a different tuple in each (ADR-043 rule 1:
+	// the sort columns are a rollup or an aggregate that a refresh or an ingest
+	// rewrites under the reader, which makes a keyset position ill-defined).
+	// Both still travel as one opaque cursor, so the client's "load more" is
+	// unchanged; a cursor minted under the other style fails the arity check
+	// and returns 400 rather than a silently wrong page.
+	offsetPaged := input.Sort != ""
 	arity := 3
-	if sortSeverity {
+	if offsetPaged {
 		arity = 1
 	}
 	parts, hasCursor, err := decodeStringCursor(input.Cursor, arity)
 	if err != nil {
-		return nil, huma.Error400BadRequest(err.Error())
+		return filter, false, huma.Error400BadRequest(err.Error())
+	}
+
+	if input.Signing != "" && !slices.Contains(signingStatuses, input.Signing) {
+		return filter, false, huma.Error422UnprocessableEntity("signing must be one of: " + strings.Join(signingStatuses, ", "))
 	}
 
 	// Default to showing only sufficiently enriched artifacts; opt out with ?sufficient=false.
-	requireSufficient := input.Sufficient != "false"
-	filter := service.ArtifactFilter{
+	filter = service.ArtifactFilter{
 		Type:              input.Type,
 		Name:              input.Name,
-		RequireSufficient: requireSufficient,
+		RequireSufficient: input.Sufficient != "false",
 		Limit:             input.Limit,
-		HasCursor:         hasCursor && !sortSeverity,
+		Signing:           input.Signing,
+		MinSeverity:       input.MinSeverity,
+		Running:           input.Running,
+		Namespace:         input.Namespace,
+		HasCursor:         hasCursor && !offsetPaged,
 		Visibility:        vis,
-		SortSeverity:      sortSeverity,
+		Sort:              input.Sort,
 		SortDesc:          input.Dir != "asc",
 	}
 	switch {
-	case sortSeverity && hasCursor:
+	case offsetPaged && hasCursor:
 		// ParseInt bounds the value to int32 itself, so a hand-crafted
 		// cursor cannot wrap the offset negative.
 		offset, convErr := strconv.ParseInt(parts[0], 10, 32)
 		if convErr != nil || offset < 0 {
-			return nil, huma.Error400BadRequest("invalid cursor")
+			return filter, false, huma.Error400BadRequest("invalid cursor")
 		}
 		filter.Offset = int32(offset)
 	case hasCursor:
 		filter.CursorName, filter.CursorType, filter.CursorID = parts[0], parts[1], parts[2]
 	}
+	return filter, hasCursor, nil
+}
+
+func (h *Handler) listArtifacts(ctx context.Context, input *ListArtifactsInput, vis service.VisibilityFilter) (*ListArtifactsOutput, error) {
+	filter, hasCursor, err := artifactFilterFromInput(input, vis)
+	if err != nil {
+		return nil, err
+	}
+	offsetPaged := input.Sort != ""
 
 	result, err := h.artifacts.ListArtifacts(ctx, filter)
 	if err != nil {
@@ -463,11 +484,10 @@ func (h *Handler) listArtifacts(ctx context.Context, input *ListArtifactsInput, 
 		}
 		out.Body.Total = &total
 	}
-	if sortSeverity {
+	if offsetPaged {
 		// The next page starts where this one ended. Encoding it through the
-		// same helper keeps the cursor opaque, so no client learns that this
-		// particular sort is offset-paginated and starts doing arithmetic on
-		// it.
+		// same helper keeps the cursor opaque, so no client learns that these
+		// sorts are offset-paginated and starts doing arithmetic on it.
 		next := int(filter.Offset) + len(result.Data)
 		out.Body.Pagination = CursorMeta{Limit: input.Limit, HasMore: result.HasMore}
 		if result.HasMore {
@@ -482,9 +502,9 @@ func (h *Handler) listArtifacts(ctx context.Context, input *ListArtifactsInput, 
 	return out, nil
 }
 
-// artifactSortSeverity is the one column /artifacts sorts by beyond its default
-// (name, type, id) ordering.
-const artifactSortSeverity = "severity"
+// signingStatuses are the values artifact_signing_status() can return, and so
+// the values the artifacts list's signing filter accepts.
+var signingStatuses = []string{"verified", "signed", "unsigned", "verification_failed", "artifact_missing"}
 
 // GetArtifact handles GET /api/v1/artifacts/{id}.
 func (h *Handler) GetArtifact(ctx context.Context, input *GetArtifactInput) (*GetArtifactOutput, error) {

@@ -540,15 +540,35 @@ type ArtifactFilter struct {
 	HasCursor         bool
 	Visibility        VisibilityFilter
 
-	// SortSeverity orders by the newest SBOM's severity counts instead of
-	// (name, type, id), and with it the pagination style changes: those
-	// counts are a rollup a refresh pass rewrites underneath the reader, so
-	// ADR-043 rule (1) rules out a keyset cursor and Offset carries the page
-	// instead. The caller keeps handing back an opaque cursor either way.
-	SortSeverity bool
-	SortDesc     bool
-	Offset       int32
+	// Signing keeps artifacts whose worst-case signing status (the ladder in
+	// artifact_signing_status) is this value. Empty is no filter.
+	Signing string
+	// MinSeverity keeps artifacts whose counted SBOM has at least one finding
+	// at or above this severity. Empty is no filter.
+	MinSeverity string
+	// Running keeps artifacts a visible cluster workload resolves to.
+	Running bool
+	// Namespace keeps artifacts that appear in the named namespace, if the
+	// viewer can see it. Empty is no filter.
+	Namespace string
+
+	// Sort is one of the ArtifactSort* values, or "" for (name, type, id).
+	// Every non-empty sort changes the pagination style with it: the ordering
+	// columns are a rollup or an aggregate that a refresh or an ingest rewrites
+	// underneath the reader, so ADR-043 rule (1) rules out a keyset cursor and
+	// Offset carries the page instead. The caller keeps handing back an opaque
+	// cursor either way.
+	Sort     string
+	SortDesc bool
+	Offset   int32
 }
+
+// The orderings ListArtifacts offers beyond its default (name, type, id).
+const (
+	ArtifactSortSeverity = "severity"
+	ArtifactSortIngested = "ingested"
+	ArtifactSortSboms    = "sboms"
+)
 
 // SBOMByArtifactPage carries keyset pagination state for ListSBOMsByArtifact,
 // ordered by (created_at DESC, id DESC).
@@ -630,6 +650,10 @@ type ArtifactSummary struct {
 	SbomCount           int64   `json:"sbomCount"`
 	SufficientSbomCount int64   `json:"sufficientSbomCount"`
 	SigningStatus       string  `json:"signingStatus"`
+	// LastIngestedAt is when the newest SBOM the viewer can see was ingested.
+	LastIngestedAt *time.Time `json:"lastIngestedAt,omitempty" doc:"When the newest visible SBOM was ingested. List responses only."`
+	// RunningIn names the clusters a workload of this artifact runs in.
+	RunningIn []string `json:"runningIn,omitempty" doc:"Clusters the artifact is running in, by name. List responses only."`
 	// EntryNumber is the artifact's place in indexing order, shown as "№ 012".
 	// Never reused, so a deleted artifact leaves a gap.
 	EntryNumber int64 `json:"entryNumber" doc:"Sequential number in the order the artifact was first indexed. Never reused."`
@@ -1126,4 +1150,13 @@ func toLicenseSummary(l repository.License) LicenseSummary {
 		Name:   l.Name,
 		URL:    textToPtr(l.Url),
 	}
+}
+
+// timestamptzToPtr is nil for a NULL timestamp.
+func timestamptzToPtr(t pgtype.Timestamptz) *time.Time {
+	if !t.Valid {
+		return nil
+	}
+	v := t.Time
+	return &v
 }

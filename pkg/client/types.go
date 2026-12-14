@@ -1097,12 +1097,18 @@ func (e ListPendingActionsParamsStatus) Valid() bool {
 
 // Defines values for ListArtifactsParamsSort.
 const (
+	ListArtifactsParamsSortIngested ListArtifactsParamsSort = "ingested"
+	ListArtifactsParamsSortSboms    ListArtifactsParamsSort = "sboms"
 	ListArtifactsParamsSortSeverity ListArtifactsParamsSort = "severity"
 )
 
 // Valid indicates whether the value is a known member of the ListArtifactsParamsSort enum.
 func (e ListArtifactsParamsSort) Valid() bool {
 	switch e {
+	case ListArtifactsParamsSortIngested:
+		return true
+	case ListArtifactsParamsSortSboms:
+		return true
 	case ListArtifactsParamsSortSeverity:
 		return true
 	default:
@@ -1122,6 +1128,30 @@ func (e ListArtifactsParamsDir) Valid() bool {
 	case ListArtifactsParamsDirAsc:
 		return true
 	case ListArtifactsParamsDirDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListArtifactsParamsMinSeverity.
+const (
+	ListArtifactsParamsMinSeverityCritical ListArtifactsParamsMinSeverity = "critical"
+	ListArtifactsParamsMinSeverityHigh     ListArtifactsParamsMinSeverity = "high"
+	ListArtifactsParamsMinSeverityLow      ListArtifactsParamsMinSeverity = "low"
+	ListArtifactsParamsMinSeverityMedium   ListArtifactsParamsMinSeverity = "medium"
+)
+
+// Valid indicates whether the value is a known member of the ListArtifactsParamsMinSeverity enum.
+func (e ListArtifactsParamsMinSeverity) Valid() bool {
+	switch e {
+	case ListArtifactsParamsMinSeverityCritical:
+		return true
+	case ListArtifactsParamsMinSeverityHigh:
+		return true
+	case ListArtifactsParamsMinSeverityLow:
+		return true
+	case ListArtifactsParamsMinSeverityMedium:
 		return true
 	default:
 		return false
@@ -1682,12 +1712,18 @@ func (e ListSbomVulnsParamsDir) Valid() bool {
 
 // Defines values for ListMyArtifactsParamsSort.
 const (
+	ListMyArtifactsParamsSortIngested ListMyArtifactsParamsSort = "ingested"
+	ListMyArtifactsParamsSortSboms    ListMyArtifactsParamsSort = "sboms"
 	ListMyArtifactsParamsSortSeverity ListMyArtifactsParamsSort = "severity"
 )
 
 // Valid indicates whether the value is a known member of the ListMyArtifactsParamsSort enum.
 func (e ListMyArtifactsParamsSort) Valid() bool {
 	switch e {
+	case ListMyArtifactsParamsSortIngested:
+		return true
+	case ListMyArtifactsParamsSortSboms:
+		return true
 	case ListMyArtifactsParamsSortSeverity:
 		return true
 	default:
@@ -1707,6 +1743,30 @@ func (e ListMyArtifactsParamsDir) Valid() bool {
 	case ListMyArtifactsParamsDirAsc:
 		return true
 	case ListMyArtifactsParamsDirDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListMyArtifactsParamsMinSeverity.
+const (
+	ListMyArtifactsParamsMinSeverityCritical ListMyArtifactsParamsMinSeverity = "critical"
+	ListMyArtifactsParamsMinSeverityHigh     ListMyArtifactsParamsMinSeverity = "high"
+	ListMyArtifactsParamsMinSeverityLow      ListMyArtifactsParamsMinSeverity = "low"
+	ListMyArtifactsParamsMinSeverityMedium   ListMyArtifactsParamsMinSeverity = "medium"
+)
+
+// Valid indicates whether the value is a known member of the ListMyArtifactsParamsMinSeverity enum.
+func (e ListMyArtifactsParamsMinSeverity) Valid() bool {
+	switch e {
+	case ListMyArtifactsParamsMinSeverityCritical:
+		return true
+	case ListMyArtifactsParamsMinSeverityHigh:
+		return true
+	case ListMyArtifactsParamsMinSeverityLow:
+		return true
+	case ListMyArtifactsParamsMinSeverityMedium:
 		return true
 	default:
 		return false
@@ -1936,12 +1996,18 @@ type ArtifactDetail struct {
 	CriticalHistory *[]VersionCritical `json:"criticalHistory"`
 
 	// EntryNumber Sequential number in the order the artifact was first indexed. Never reused.
-	EntryNumber            int64                   `json:"entryNumber"`
-	Group                  *string                 `json:"group,omitempty"`
-	Id                     string                  `json:"id"`
-	Name                   string                  `json:"name"`
-	PackageCount           int64                   `json:"packageCount"`
-	Purl                   *string                 `json:"purl,omitempty"`
+	EntryNumber int64   `json:"entryNumber"`
+	Group       *string `json:"group,omitempty"`
+	Id          string  `json:"id"`
+
+	// LastIngestedAt When the newest visible SBOM was ingested. List responses only.
+	LastIngestedAt *time.Time `json:"lastIngestedAt,omitempty"`
+	Name           string     `json:"name"`
+	PackageCount   int64      `json:"packageCount"`
+	Purl           *string    `json:"purl,omitempty"`
+
+	// RunningIn Clusters the artifact is running in, by name. List responses only.
+	RunningIn              *[]string               `json:"runningIn"`
 	SbomCount              int64                   `json:"sbomCount"`
 	SigningStatus          string                  `json:"signingStatus"`
 	SufficientSbomCount    int64                   `json:"sufficientSbomCount"`
@@ -1989,10 +2055,16 @@ type ArtifactSummary struct {
 	CriticalHistory *[]VersionCritical `json:"criticalHistory"`
 
 	// EntryNumber Sequential number in the order the artifact was first indexed. Never reused.
-	EntryNumber            int64                   `json:"entryNumber"`
-	Group                  *string                 `json:"group,omitempty"`
-	Id                     string                  `json:"id"`
-	Name                   string                  `json:"name"`
+	EntryNumber int64   `json:"entryNumber"`
+	Group       *string `json:"group,omitempty"`
+	Id          string  `json:"id"`
+
+	// LastIngestedAt When the newest visible SBOM was ingested. List responses only.
+	LastIngestedAt *time.Time `json:"lastIngestedAt,omitempty"`
+	Name           string     `json:"name"`
+
+	// RunningIn Clusters the artifact is running in, by name. List responses only.
+	RunningIn              *[]string               `json:"runningIn"`
 	SbomCount              int64                   `json:"sbomCount"`
 	SigningStatus          string                  `json:"signingStatus"`
 	SufficientSbomCount    int64                   `json:"sufficientSbomCount"`
@@ -5089,11 +5161,23 @@ type ListArtifactsParams struct {
 	// Sufficient Filter to artifacts with sufficiently enriched SBOMs; pass 'false' to include all (default: true)
 	Sufficient *string `form:"sufficient,omitempty" json:"sufficient,omitempty"`
 
-	// Sort Column to sort by. Empty orders by name. Changing it invalidates any cursor already held.
+	// Sort Column to sort by: severity (worst first), ingested (most recently ingested first), or sboms (most SBOMs first). Empty orders by name. Changing it invalidates any cursor already held.
 	Sort *ListArtifactsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 
-	// Dir Sort direction; defaults to desc (worst first) when sort is set.
+	// Dir Sort direction; defaults to desc (worst, newest, most first) when sort is set.
 	Dir *ListArtifactsParamsDir `form:"dir,omitempty" json:"dir,omitempty"`
+
+	// Signing Only artifacts whose worst-case signing status is this value: verified, signed, unsigned, verification_failed or artifact_missing
+	Signing *string `form:"signing,omitempty" json:"signing,omitempty"`
+
+	// MinSeverity Only artifacts whose latest version has at least one finding at or above this severity. Artifacts never matched against the vulnerability store are excluded.
+	MinSeverity *ListArtifactsParamsMinSeverity `form:"minSeverity,omitempty" json:"minSeverity,omitempty"`
+
+	// Running Only artifacts running in a cluster you can see
+	Running *bool `form:"running,omitempty" json:"running,omitempty"`
+
+	// Namespace Only artifacts in the named namespace, if you can see it
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
 }
 
 // ListArtifactsParamsSort defines parameters for ListArtifacts.
@@ -5101,6 +5185,9 @@ type ListArtifactsParamsSort string
 
 // ListArtifactsParamsDir defines parameters for ListArtifacts.
 type ListArtifactsParamsDir string
+
+// ListArtifactsParamsMinSeverity defines parameters for ListArtifacts.
+type ListArtifactsParamsMinSeverity string
 
 // LookupArtifactParams defines parameters for LookupArtifact.
 type LookupArtifactParams struct {
@@ -5708,11 +5795,23 @@ type ListMyArtifactsParams struct {
 	// Sufficient Filter to artifacts with sufficiently enriched SBOMs; pass 'false' to include all (default: true)
 	Sufficient *string `form:"sufficient,omitempty" json:"sufficient,omitempty"`
 
-	// Sort Column to sort by. Empty orders by name. Changing it invalidates any cursor already held.
+	// Sort Column to sort by: severity (worst first), ingested (most recently ingested first), or sboms (most SBOMs first). Empty orders by name. Changing it invalidates any cursor already held.
 	Sort *ListMyArtifactsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 
-	// Dir Sort direction; defaults to desc (worst first) when sort is set.
+	// Dir Sort direction; defaults to desc (worst, newest, most first) when sort is set.
 	Dir *ListMyArtifactsParamsDir `form:"dir,omitempty" json:"dir,omitempty"`
+
+	// Signing Only artifacts whose worst-case signing status is this value: verified, signed, unsigned, verification_failed or artifact_missing
+	Signing *string `form:"signing,omitempty" json:"signing,omitempty"`
+
+	// MinSeverity Only artifacts whose latest version has at least one finding at or above this severity. Artifacts never matched against the vulnerability store are excluded.
+	MinSeverity *ListMyArtifactsParamsMinSeverity `form:"minSeverity,omitempty" json:"minSeverity,omitempty"`
+
+	// Running Only artifacts running in a cluster you can see
+	Running *bool `form:"running,omitempty" json:"running,omitempty"`
+
+	// Namespace Only artifacts in the named namespace, if you can see it
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
 }
 
 // ListMyArtifactsParamsSort defines parameters for ListMyArtifacts.
@@ -5720,6 +5819,9 @@ type ListMyArtifactsParamsSort string
 
 // ListMyArtifactsParamsDir defines parameters for ListMyArtifacts.
 type ListMyArtifactsParamsDir string
+
+// ListMyArtifactsParamsMinSeverity defines parameters for ListMyArtifacts.
+type ListMyArtifactsParamsMinSeverity string
 
 // ListMyDriftFeedParams defines parameters for ListMyDriftFeed.
 type ListMyDriftFeedParams struct {

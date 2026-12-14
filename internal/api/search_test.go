@@ -1005,7 +1005,7 @@ func TestListArtifacts_SeveritySortPagesByOffset(t *testing.T) {
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/artifacts?sort=severity", nil))
 	is.Equal(w.Code, http.StatusOK)
-	is.True(spy.got.SortSeverity)
+	is.Equal(spy.got.Sort, "severity")
 	is.True(spy.got.SortDesc)   // desc is the default: worst first
 	is.True(!spy.got.HasCursor) // the keyset predicate must stay off
 	is.Equal(spy.got.Offset, int32(0))
@@ -1031,6 +1031,56 @@ func TestListArtifacts_SeveritySortDirection(t *testing.T) {
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/artifacts?sort=severity&dir=asc", nil))
 	is.Equal(w.Code, http.StatusOK)
 	is.True(!spy.got.SortDesc)
+}
+
+// Every sort beyond the default pages by offset, and each reaches the service
+// under its own name.
+func TestListArtifacts_NewSortsPageByOffset(t *testing.T) {
+	for _, sort := range []string{"ingested", "sboms"} {
+		t.Run(sort, func(t *testing.T) {
+			is := is.New(t)
+			spy := &artifactSortSpy{rows: 2, hasMore: true}
+			router := newTestRouter(&fakeSBOMService{}, spy)
+
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/artifacts?sort="+sort, nil))
+			is.Equal(w.Code, http.StatusOK)
+			is.Equal(spy.got.Sort, sort)
+			is.True(spy.got.SortDesc)
+			is.True(!spy.got.HasCursor)
+
+			var resp cursorBody
+			is.NoErr(json.Unmarshal(w.Body.Bytes(), &resp))
+			w2 := httptest.NewRecorder()
+			router.ServeHTTP(w2, httptest.NewRequest(http.MethodGet,
+				"/api/v1/artifacts?sort="+sort+"&cursor="+url.QueryEscape(*resp.Pagination.NextCursor), nil))
+			is.Equal(w2.Code, http.StatusOK)
+			is.Equal(spy.got.Offset, int32(2))
+		})
+	}
+}
+
+// The filters reach the service as typed, and a value outside an enum is a 422
+// rather than a silently empty list.
+func TestListArtifacts_Filters(t *testing.T) {
+	is := is.New(t)
+	spy := &artifactSortSpy{rows: 1}
+	router := newTestRouter(&fakeSBOMService{}, spy)
+
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet,
+		"/api/v1/artifacts?signing=verification_failed&minSeverity=high&running=true&namespace=team-a", nil))
+	is.Equal(w.Code, http.StatusOK)
+	is.Equal(spy.got.Signing, "verification_failed")
+	is.Equal(spy.got.MinSeverity, "high")
+	is.True(spy.got.Running)
+	is.Equal(spy.got.Namespace, "team-a")
+
+	for _, bad := range []string{"signing=fine", "minSeverity=urgent", "sort=name"} {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/artifacts?"+bad, nil))
+		is.Equal(w.Code, http.StatusUnprocessableEntity)
+	}
 }
 
 // A cursor minted under one sort carries the wrong tuple for the other. It has
@@ -1063,7 +1113,7 @@ func TestListArtifacts_DefaultSortKeepsKeyset(t *testing.T) {
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/artifacts", nil))
 	is.Equal(w.Code, http.StatusOK)
-	is.True(!spy.got.SortSeverity)
+	is.Equal(spy.got.Sort, "")
 
 	var resp cursorBody
 	is.NoErr(json.Unmarshal(w.Body.Bytes(), &resp))

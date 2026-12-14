@@ -14,7 +14,7 @@ import (
 // is identical for every build. Bump the minor for an additive change; the major moves
 // only together with a new /api/vN prefix. The running build's version is reported by
 // GET /api/v1/ instead.
-const ContractVersion = "1.0.0"
+const ContractVersion = "1.1.0"
 
 // HealthCheck handles liveness probes.
 func (h *Handler) HealthCheck(_ context.Context, _ *struct{}) (*HealthCheckOutput, error) {

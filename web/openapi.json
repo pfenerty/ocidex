@@ -208,6 +208,11 @@
           "id": {
             "type": "string"
           },
+          "lastIngestedAt": {
+            "description": "When the newest visible SBOM was ingested. List responses only.",
+            "format": "date-time",
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -217,6 +222,16 @@
           },
           "purl": {
             "type": "string"
+          },
+          "runningIn": {
+            "description": "Clusters the artifact is running in, by name. List responses only.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "sbomCount": {
             "format": "int64",
@@ -381,8 +396,23 @@
           "id": {
             "type": "string"
           },
+          "lastIngestedAt": {
+            "description": "When the newest visible SBOM was ingested. List responses only.",
+            "format": "date-time",
+            "type": "string"
+          },
           "name": {
             "type": "string"
+          },
+          "runningIn": {
+            "description": "Clusters the artifact is running in, by name. List responses only.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "sbomCount": {
             "format": "int64",
@@ -9041,7 +9071,7 @@
   "info": {
     "description": "OCIDex catalogs container images and the SBOMs that describe them. It enriches\nthem with vulnerability, provenance and image metadata, and answers questions across\nthem: what changed between two versions, which images carry an advisory, and what a\nKubernetes cluster is actually running.\n\n## Authentication\n\nReads of public namespaces need no credentials. Everything else accepts either of:\n\n- **API key**: send `Authorization: Bearer ocidex_…`. Create a key on the app's\n  API keys page (`/admin/keys`) or with `POST /api/v1/auth/keys`. A key acts with\n  the role its owner holds in each namespace, narrowed to the capabilities it was\n  created with.\n- **Session cookie**: set when you sign in to the web app. Requests sent from this page\n  use it automatically. State-changing requests carrying a cookie must come from the\n  app's own origin.\n\nA resource you are not allowed to see answers `404`, the same as one that does not\nexist, so the API never confirms what a private namespace contains.\n\n## Errors\n\nErrors are problem documents (RFC 9457, `application/problem+json`) carrying `status`,\n`title` and `detail`. Validation failures add `errors[]`, one entry per rejected\nfield, with its location. A rate-limited request gets `429` and a `Retry-After` header.\n\n## Pagination\n\nLists use one of two envelopes, and each operation says which:\n\n- **Offset**, for numbered pages over computed results: send `limit` and `offset`,\n  and read `pagination.total`, `limit` and `offset`.\n- **Keyset**, for append-only lists: send `limit`, then pass `pagination.nextCursor`\n  back as `cursor` while `pagination.hasMore` is true. Cursors are opaque.\n\n## Versioning\n\nEvery stable operation lives under `/api/v1`, and `/api/v1` only changes additively:\nnew operations, new optional parameters, new response fields. Clients should ignore\nfields they do not recognise. `info.version` is the version of this contract, not of\nthe server. The running server's build is reported by `GET /api/v1/`.\n\n## This document\n\nThe specification is served by every OCIDex server at `/api/openapi.json` and\n`/api/openapi.yaml`, and is attached to each release.\n",
     "title": "OCIDex API",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9545,29 +9575,77 @@
             }
           },
           {
-            "description": "Column to sort by. Empty orders by name. Changing it invalidates any cursor already held.",
+            "description": "Column to sort by: severity (worst first), ingested (most recently ingested first), or sboms (most SBOMs first). Empty orders by name. Changing it invalidates any cursor already held.",
             "explode": false,
             "in": "query",
             "name": "sort",
             "schema": {
-              "description": "Column to sort by. Empty orders by name. Changing it invalidates any cursor already held.",
+              "description": "Column to sort by: severity (worst first), ingested (most recently ingested first), or sboms (most SBOMs first). Empty orders by name. Changing it invalidates any cursor already held.",
               "enum": [
-                "severity"
+                "severity",
+                "ingested",
+                "sboms"
               ],
               "type": "string"
             }
           },
           {
-            "description": "Sort direction; defaults to desc (worst first) when sort is set.",
+            "description": "Sort direction; defaults to desc (worst, newest, most first) when sort is set.",
             "explode": false,
             "in": "query",
             "name": "dir",
             "schema": {
-              "description": "Sort direction; defaults to desc (worst first) when sort is set.",
+              "description": "Sort direction; defaults to desc (worst, newest, most first) when sort is set.",
               "enum": [
                 "asc",
                 "desc"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only artifacts whose worst-case signing status is this value: verified, signed, unsigned, verification_failed or artifact_missing",
+            "explode": false,
+            "in": "query",
+            "name": "signing",
+            "schema": {
+              "description": "Only artifacts whose worst-case signing status is this value: verified, signed, unsigned, verification_failed or artifact_missing",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only artifacts whose latest version has at least one finding at or above this severity. Artifacts never matched against the vulnerability store are excluded.",
+            "explode": false,
+            "in": "query",
+            "name": "minSeverity",
+            "schema": {
+              "description": "Only artifacts whose latest version has at least one finding at or above this severity. Artifacts never matched against the vulnerability store are excluded.",
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only artifacts running in a cluster you can see",
+            "explode": false,
+            "in": "query",
+            "name": "running",
+            "schema": {
+              "description": "Only artifacts running in a cluster you can see",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only artifacts in the named namespace, if you can see it",
+            "explode": false,
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "description": "Only artifacts in the named namespace, if you can see it",
               "type": "string"
             }
           }
@@ -15400,29 +15478,77 @@
             }
           },
           {
-            "description": "Column to sort by. Empty orders by name. Changing it invalidates any cursor already held.",
+            "description": "Column to sort by: severity (worst first), ingested (most recently ingested first), or sboms (most SBOMs first). Empty orders by name. Changing it invalidates any cursor already held.",
             "explode": false,
             "in": "query",
             "name": "sort",
             "schema": {
-              "description": "Column to sort by. Empty orders by name. Changing it invalidates any cursor already held.",
+              "description": "Column to sort by: severity (worst first), ingested (most recently ingested first), or sboms (most SBOMs first). Empty orders by name. Changing it invalidates any cursor already held.",
               "enum": [
-                "severity"
+                "severity",
+                "ingested",
+                "sboms"
               ],
               "type": "string"
             }
           },
           {
-            "description": "Sort direction; defaults to desc (worst first) when sort is set.",
+            "description": "Sort direction; defaults to desc (worst, newest, most first) when sort is set.",
             "explode": false,
             "in": "query",
             "name": "dir",
             "schema": {
-              "description": "Sort direction; defaults to desc (worst first) when sort is set.",
+              "description": "Sort direction; defaults to desc (worst, newest, most first) when sort is set.",
               "enum": [
                 "asc",
                 "desc"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only artifacts whose worst-case signing status is this value: verified, signed, unsigned, verification_failed or artifact_missing",
+            "explode": false,
+            "in": "query",
+            "name": "signing",
+            "schema": {
+              "description": "Only artifacts whose worst-case signing status is this value: verified, signed, unsigned, verification_failed or artifact_missing",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only artifacts whose latest version has at least one finding at or above this severity. Artifacts never matched against the vulnerability store are excluded.",
+            "explode": false,
+            "in": "query",
+            "name": "minSeverity",
+            "schema": {
+              "description": "Only artifacts whose latest version has at least one finding at or above this severity. Artifacts never matched against the vulnerability store are excluded.",
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only artifacts running in a cluster you can see",
+            "explode": false,
+            "in": "query",
+            "name": "running",
+            "schema": {
+              "description": "Only artifacts running in a cluster you can see",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only artifacts in the named namespace, if you can see it",
+            "explode": false,
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "description": "Only artifacts in the named namespace, if you can see it",
               "type": "string"
             }
           }

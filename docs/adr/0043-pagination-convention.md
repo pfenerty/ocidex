@@ -119,6 +119,10 @@ its Rule 2 / Rule 3 keyset:
 | `GET /artifacts` | `created_at DESC, id DESC` — Rule 2, keyset | counts, mutable — Rule 1, offset |
 | `GET /sboms/{id}/components` | `name, group_name, id` — Rule 3 (Load more), keyset | counts, mutable — Rule 1, offset |
 
+`GET /artifacts` has two further sorts that land on Rule 1 for the same reason, and page by offset
+in the same cursor: `?sort=ingested` (`MAX(sbom.created_at)`, which every ingest moves) and
+`?sort=sboms` (`COUNT(sbom.id)`, which every ingest and delete moves).
+
 Both styles travel in the **same opaque cursor**, so the response shape does not change and the
 frontend's infinite query needs no branch. That is only safe because a cursor issued under one
 sort is *rejected* under the other rather than reinterpreted: `encodeStringCursor` /

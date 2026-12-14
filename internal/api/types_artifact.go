@@ -20,8 +20,17 @@ type ListArtifactsInput struct {
 	// are a rollup that gets rewritten under a reader, so the page is an
 	// offset rather than a keyset position (ADR-043 rule 1). A cursor issued
 	// under one sort is rejected under the other, since its arity differs.
-	Sort string `query:"sort" enum:"severity" doc:"Column to sort by. Empty orders by name. Changing it invalidates any cursor already held."`
-	Dir  string `query:"dir"  enum:"asc,desc"  doc:"Sort direction; defaults to desc (worst first) when sort is set."`
+	Sort string `query:"sort" enum:"severity,ingested,sboms" doc:"Column to sort by: severity (worst first), ingested (most recently ingested first), or sboms (most SBOMs first). Empty orders by name. Changing it invalidates any cursor already held."`
+	Dir  string `query:"dir"  enum:"asc,desc"  doc:"Sort direction; defaults to desc (worst, newest, most first) when sort is set."`
+
+	// Signing carries no enum tag on purpose: oapi-codegen would then generate a
+	// second signing-status enum beside ArtifactVersionSummarySigningStatus and
+	// rename that enum's exported constants in pkg/client, which is a breaking
+	// change to the SDK. The handler validates it instead (signingStatuses).
+	Signing     string `query:"signing" doc:"Only artifacts whose worst-case signing status is this value: verified, signed, unsigned, verification_failed or artifact_missing"`
+	MinSeverity string `query:"minSeverity" enum:"critical,high,medium,low" doc:"Only artifacts whose latest version has at least one finding at or above this severity. Artifacts never matched against the vulnerability store are excluded."`
+	Running     bool   `query:"running" doc:"Only artifacts running in a cluster you can see"`
+	Namespace   string `query:"namespace" doc:"Only artifacts in the named namespace, if you can see it"`
 }
 
 // ListMyArtifactsInput is the request for GET /api/v1/users/me/artifacts. It

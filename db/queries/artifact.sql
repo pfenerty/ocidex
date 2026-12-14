@@ -110,6 +110,47 @@ WHERE (sqlc.narg('type')::text IS NULL OR a.type = sqlc.narg('type'))
   AND (sqlc.narg('require_sufficient')::boolean IS NULL
        OR NOT sqlc.narg('require_sufficient')::boolean
        OR EXISTS (SELECT 1 FROM sbom s2 WHERE s2.artifact_id = a.id AND s2.enrichment_sufficient))
+  AND (sqlc.narg('signing')::text IS NULL
+       OR artifact_signing_status(a.id, sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]) = sqlc.narg('signing')::text)
+  -- At least one finding at or above the severity, on the SBOM the list counts
+  -- from. A zero total is unknown, not clean (ADR-044), so it never matches.
+  AND (sqlc.narg('min_severity')::text IS NULL
+       OR EXISTS (
+           SELECT 1 FROM sbom_vuln_rollup r
+           WHERE r.sbom_id = artifact_headline_sbom(a.id, sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean)
+             AND CASE sqlc.narg('min_severity')::text
+                   WHEN 'critical' THEN r.critical > 0
+                   WHEN 'high'     THEN r.critical + r.high > 0
+                   WHEN 'medium'   THEN r.critical + r.high + r.medium > 0
+                   WHEN 'low'      THEN r.critical + r.high + r.medium + r.low > 0
+                 END))
+  -- Running: a visible workload resolves to one of the artifact's SBOMs by the
+  -- same two-tier digest match as ListWorkloadsForArtifact. An uncorrelated IN
+  -- so the workloads are scanned once, not once per artifact.
+  AND (NOT COALESCE(sqlc.narg('running')::boolean, false)
+       OR a.id IN (
+        SELECT m.artifact_id
+        FROM cluster_workload w
+        JOIN cluster c ON c.id = w.cluster_id
+        JOIN LATERAL (
+            SELECT s2.artifact_id
+            FROM sbom s2
+            WHERE w.image_digest IS NOT NULL
+              AND (s2.digest = w.image_digest OR s2.index_digest = w.image_digest)
+              AND s2.namespace_id IN (SELECT cluster_sbom_namespace_ids(c.namespace_id))
+            ORDER BY (s2.namespace_id = c.namespace_id) DESC, (s2.digest = w.image_digest) DESC, s2.created_at DESC
+            LIMIT 1
+        ) m ON true
+        WHERE c.namespace_id IN (SELECT visible_namespace_ids(sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]))))
+  -- Namespace by name, limited to namespaces the viewer can see, so a private
+  -- namespace's name cannot be probed through this filter.
+  AND (sqlc.narg('namespace')::text IS NULL
+       OR EXISTS (
+           SELECT 1 FROM artifact_namespace an
+           JOIN namespace n ON n.id = an.namespace_id
+           WHERE an.artifact_id = a.id
+             AND n.name = sqlc.narg('namespace')::text
+             AND n.id IN (SELECT visible_namespace_ids(sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]))))
   AND CASE WHEN COALESCE(sqlc.narg('owned_only')::boolean, false)
            THEN EXISTS (
                SELECT 1 FROM artifact_namespace an
@@ -121,39 +162,16 @@ WHERE (sqlc.narg('type')::text IS NULL OR a.type = sqlc.narg('type'))
 
 -- name: ListArtifacts :many
 -- Same worst-case-first rollup precedence as GetArtifact above — see that
--- query's comment. The two ladders are duplicated rather than shared, so a
--- change to one that is not made to the other is how they drift; both are
--- asserted together in TestArtifactRollupSigningStatus_FailureBeatsVerified.
+-- query's comment. GetArtifact inlines the ladder; this query calls
+-- artifact_signing_status() so the signing filter and the column share one
+-- copy. Both are asserted together in
+-- TestArtifactRollupSigningStatus_FailureBeatsVerified.
 SELECT a.id, a.type, a.name, a.group_name, a.purl, a.cpe, a.created_at, a.entry_number,
        COUNT(s.id) AS sbom_count,
        COUNT(s.id) FILTER (WHERE s.enrichment_sufficient) AS sufficient_sbom_count,
-       (SELECT CASE
-           WHEN EXISTS (
-               SELECT 1 FROM enrichment pe JOIN sbom sx ON sx.id = pe.sbom_id
-               WHERE sx.artifact_id = a.id AND pe.enricher_name = 'provenance'
-                 AND sx.namespace_id IN (SELECT visible_namespace_ids(sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]))
-                 AND pe.status = 'success' AND signing_status(pe.data) = 'artifact_missing'
-           ) THEN 'artifact_missing'
-           WHEN EXISTS (
-               SELECT 1 FROM enrichment pe JOIN sbom sx ON sx.id = pe.sbom_id
-               WHERE sx.artifact_id = a.id AND pe.enricher_name = 'provenance'
-                 AND sx.namespace_id IN (SELECT visible_namespace_ids(sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]))
-                 AND pe.status = 'success' AND signing_status(pe.data) = 'verification_failed'
-           ) THEN 'verification_failed'
-           WHEN EXISTS (
-               SELECT 1 FROM enrichment pe JOIN sbom sx ON sx.id = pe.sbom_id
-               WHERE sx.artifact_id = a.id AND pe.enricher_name = 'provenance'
-                 AND sx.namespace_id IN (SELECT visible_namespace_ids(sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]))
-                 AND pe.status = 'success' AND signing_status(pe.data) = 'signed'
-           ) THEN 'signed'
-           WHEN EXISTS (
-               SELECT 1 FROM enrichment pe JOIN sbom sx ON sx.id = pe.sbom_id
-               WHERE sx.artifact_id = a.id AND pe.enricher_name = 'provenance'
-                 AND sx.namespace_id IN (SELECT visible_namespace_ids(sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]))
-                 AND pe.status = 'success' AND signing_status(pe.data) = 'verified'
-           ) THEN 'verified'
-           ELSE 'unsigned'
-       END)::text AS signing_status,
+       -- Newest SBOM the viewer can see; NULL when they can see none.
+       MAX(s.created_at)::timestamptz AS last_ingested_at,
+       artifact_signing_status(a.id, sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[])::text AS signing_status,
        -- Severity counts for this artifact's latest *version*. They come from
        -- sbom_vuln_rollup rather than an aggregate over component: that shape
        -- measured ~53s against a 30s timeout, which is why the rollups exist.
@@ -221,6 +239,47 @@ WHERE (sqlc.narg('type')::text IS NULL OR a.type = sqlc.narg('type'))
   -- would additionally admit every public artifact and every artifact with no
   -- namespace link at all, which is exactly what this collection must exclude
   -- (see ListNamespaces).
+  AND (sqlc.narg('signing')::text IS NULL
+       OR artifact_signing_status(a.id, sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]) = sqlc.narg('signing')::text)
+  -- At least one finding at or above the severity, on the SBOM the list counts
+  -- from. A zero total is unknown, not clean (ADR-044), so it never matches.
+  AND (sqlc.narg('min_severity')::text IS NULL
+       OR EXISTS (
+           SELECT 1 FROM sbom_vuln_rollup r
+           WHERE r.sbom_id = artifact_headline_sbom(a.id, sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean)
+             AND CASE sqlc.narg('min_severity')::text
+                   WHEN 'critical' THEN r.critical > 0
+                   WHEN 'high'     THEN r.critical + r.high > 0
+                   WHEN 'medium'   THEN r.critical + r.high + r.medium > 0
+                   WHEN 'low'      THEN r.critical + r.high + r.medium + r.low > 0
+                 END))
+  -- Running: a visible workload resolves to one of the artifact's SBOMs by the
+  -- same two-tier digest match as ListWorkloadsForArtifact. An uncorrelated IN
+  -- so the workloads are scanned once, not once per artifact.
+  AND (NOT COALESCE(sqlc.narg('running')::boolean, false)
+       OR a.id IN (
+        SELECT m.artifact_id
+        FROM cluster_workload w
+        JOIN cluster c ON c.id = w.cluster_id
+        JOIN LATERAL (
+            SELECT s2.artifact_id
+            FROM sbom s2
+            WHERE w.image_digest IS NOT NULL
+              AND (s2.digest = w.image_digest OR s2.index_digest = w.image_digest)
+              AND s2.namespace_id IN (SELECT cluster_sbom_namespace_ids(c.namespace_id))
+            ORDER BY (s2.namespace_id = c.namespace_id) DESC, (s2.digest = w.image_digest) DESC, s2.created_at DESC
+            LIMIT 1
+        ) m ON true
+        WHERE c.namespace_id IN (SELECT visible_namespace_ids(sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]))))
+  -- Namespace by name, limited to namespaces the viewer can see, so a private
+  -- namespace's name cannot be probed through this filter.
+  AND (sqlc.narg('namespace')::text IS NULL
+       OR EXISTS (
+           SELECT 1 FROM artifact_namespace an
+           JOIN namespace n ON n.id = an.namespace_id
+           WHERE an.artifact_id = a.id
+             AND n.name = sqlc.narg('namespace')::text
+             AND n.id IN (SELECT visible_namespace_ids(sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]))))
   AND CASE WHEN COALESCE(sqlc.narg('owned_only')::boolean, false)
            THEN EXISTS (
                SELECT 1 FROM artifact_namespace an
@@ -253,17 +312,42 @@ GROUP BY a.id, vr.sbom_id, vr.subject_version, vr.architecture,
 -- Counts are compared rank by rank rather than as one total so a single
 -- critical outranks a hundred lows.
 ORDER BY
-    CASE WHEN @sort_severity::boolean THEN COALESCE(vr.total, 0) = 0 END,
-    CASE WHEN @sort_severity::boolean THEN COALESCE(vr.critical, 0) * @sort_dir::int END DESC,
-    CASE WHEN @sort_severity::boolean THEN COALESCE(vr.high,     0) * @sort_dir::int END DESC,
-    CASE WHEN @sort_severity::boolean THEN COALESCE(vr.medium,   0) * @sort_dir::int END DESC,
-    CASE WHEN @sort_severity::boolean THEN COALESCE(vr.low,      0) * @sort_dir::int END DESC,
-    CASE WHEN @sort_severity::boolean THEN COALESCE(vr.unknown,  0) * @sort_dir::int END DESC,
+    CASE WHEN @sort_key::text = 'severity' THEN COALESCE(vr.total, 0) = 0 END,
+    CASE WHEN @sort_key::text = 'severity' THEN COALESCE(vr.critical, 0) * @sort_dir::int END DESC,
+    CASE WHEN @sort_key::text = 'severity' THEN COALESCE(vr.high,     0) * @sort_dir::int END DESC,
+    CASE WHEN @sort_key::text = 'severity' THEN COALESCE(vr.medium,   0) * @sort_dir::int END DESC,
+    CASE WHEN @sort_key::text = 'severity' THEN COALESCE(vr.low,      0) * @sort_dir::int END DESC,
+    CASE WHEN @sort_key::text = 'severity' THEN COALESCE(vr.unknown,  0) * @sort_dir::int END DESC,
+    -- An artifact the viewer can see no SBOM of has no ingest time; NULLS LAST
+    -- keeps it at the bottom in both directions.
+    CASE WHEN @sort_key::text = 'ingested' THEN EXTRACT(EPOCH FROM MAX(s.created_at)) * @sort_dir::int END DESC NULLS LAST,
+    CASE WHEN @sort_key::text = 'sboms' THEN COUNT(s.id) * @sort_dir::int END DESC,
     a.name, a.type, a.id
--- Offset is 0 on the keyset path; it only moves under the severity sort, where
+-- Offset is 0 on the keyset path; it moves under every non-default sort, where
 -- ADR-043 rule (1) rules a keyset cursor out — the ORDER BY columns are a
--- rollup that a refresh pass rewrites under the reader's feet.
+-- rollup or an aggregate that a refresh or an ingest rewrites under the
+-- reader's feet.
 LIMIT @row_limit OFFSET @row_offset;
+
+-- name: ListArtifactRunningClusters :many
+-- The clusters each listed artifact is running in, for the row's "running in".
+-- Run for one page of artifacts at a time, like ListArtifactCriticalHistory,
+-- rather than joined into ListArtifacts. Same match as the `running` filter.
+SELECT DISTINCT m.artifact_id, c.name AS cluster_name
+FROM cluster_workload w
+JOIN cluster c ON c.id = w.cluster_id
+JOIN LATERAL (
+    SELECT s2.artifact_id
+    FROM sbom s2
+    WHERE w.image_digest IS NOT NULL
+      AND (s2.digest = w.image_digest OR s2.index_digest = w.image_digest)
+      AND s2.namespace_id IN (SELECT cluster_sbom_namespace_ids(c.namespace_id))
+    ORDER BY (s2.namespace_id = c.namespace_id) DESC, (s2.digest = w.image_digest) DESC, s2.created_at DESC
+    LIMIT 1
+) m ON true
+WHERE m.artifact_id = ANY(@artifact_ids::uuid[])
+  AND c.namespace_id IN (SELECT visible_namespace_ids(sqlc.narg('user_id')::uuid, sqlc.narg('is_admin')::boolean, sqlc.narg('key_namespaces')::uuid[]))
+ORDER BY m.artifact_id, c.name;
 
 -- name: ListArtifactCriticalHistory :many
 -- The newest versions of each listed artifact with their critical counts, for

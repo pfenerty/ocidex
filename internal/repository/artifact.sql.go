@@ -51,13 +51,54 @@ WHERE ($1::text IS NULL OR a.type = $1)
   AND ($3::boolean IS NULL
        OR NOT $3::boolean
        OR EXISTS (SELECT 1 FROM sbom s2 WHERE s2.artifact_id = a.id AND s2.enrichment_sufficient))
-  AND CASE WHEN COALESCE($4::boolean, false)
+  AND ($4::text IS NULL
+       OR artifact_signing_status(a.id, $5::uuid, $6::boolean, $7::uuid[]) = $4::text)
+  -- At least one finding at or above the severity, on the SBOM the list counts
+  -- from. A zero total is unknown, not clean (ADR-044), so it never matches.
+  AND ($8::text IS NULL
+       OR EXISTS (
+           SELECT 1 FROM sbom_vuln_rollup r
+           WHERE r.sbom_id = artifact_headline_sbom(a.id, $5::uuid, $6::boolean)
+             AND CASE $8::text
+                   WHEN 'critical' THEN r.critical > 0
+                   WHEN 'high'     THEN r.critical + r.high > 0
+                   WHEN 'medium'   THEN r.critical + r.high + r.medium > 0
+                   WHEN 'low'      THEN r.critical + r.high + r.medium + r.low > 0
+                 END))
+  -- Running: a visible workload resolves to one of the artifact's SBOMs by the
+  -- same two-tier digest match as ListWorkloadsForArtifact. An uncorrelated IN
+  -- so the workloads are scanned once, not once per artifact.
+  AND (NOT COALESCE($9::boolean, false)
+       OR a.id IN (
+        SELECT m.artifact_id
+        FROM cluster_workload w
+        JOIN cluster c ON c.id = w.cluster_id
+        JOIN LATERAL (
+            SELECT s2.artifact_id
+            FROM sbom s2
+            WHERE w.image_digest IS NOT NULL
+              AND (s2.digest = w.image_digest OR s2.index_digest = w.image_digest)
+              AND s2.namespace_id IN (SELECT cluster_sbom_namespace_ids(c.namespace_id))
+            ORDER BY (s2.namespace_id = c.namespace_id) DESC, (s2.digest = w.image_digest) DESC, s2.created_at DESC
+            LIMIT 1
+        ) m ON true
+        WHERE c.namespace_id IN (SELECT visible_namespace_ids($5::uuid, $6::boolean, $7::uuid[]))))
+  -- Namespace by name, limited to namespaces the viewer can see, so a private
+  -- namespace's name cannot be probed through this filter.
+  AND ($10::text IS NULL
+       OR EXISTS (
+           SELECT 1 FROM artifact_namespace an
+           JOIN namespace n ON n.id = an.namespace_id
+           WHERE an.artifact_id = a.id
+             AND n.name = $10::text
+             AND n.id IN (SELECT visible_namespace_ids($5::uuid, $6::boolean, $7::uuid[]))))
+  AND CASE WHEN COALESCE($11::boolean, false)
            THEN EXISTS (
                SELECT 1 FROM artifact_namespace an
                WHERE an.artifact_id = a.id
                  AND an.namespace_id IN (
-                       SELECT owned_namespace_ids($5::uuid, $6::uuid[])))
-           ELSE artifact_visible(a.id, $5::uuid, $7::boolean, $6::uuid[])
+                       SELECT owned_namespace_ids($5::uuid, $7::uuid[])))
+           ELSE artifact_visible(a.id, $5::uuid, $6::boolean, $7::uuid[])
       END
 `
 
@@ -65,10 +106,14 @@ type CountArtifactsParams struct {
 	Type              pgtype.Text   `json:"type"`
 	Name              pgtype.Text   `json:"name"`
 	RequireSufficient pgtype.Bool   `json:"require_sufficient"`
-	OwnedOnly         pgtype.Bool   `json:"owned_only"`
+	Signing           pgtype.Text   `json:"signing"`
 	UserID            pgtype.UUID   `json:"user_id"`
-	KeyNamespaces     []pgtype.UUID `json:"key_namespaces"`
 	IsAdmin           pgtype.Bool   `json:"is_admin"`
+	KeyNamespaces     []pgtype.UUID `json:"key_namespaces"`
+	MinSeverity       pgtype.Text   `json:"min_severity"`
+	Running           pgtype.Bool   `json:"running"`
+	Namespace         pgtype.Text   `json:"namespace"`
+	OwnedOnly         pgtype.Bool   `json:"owned_only"`
 }
 
 // The total behind ListArtifacts' first page, under the same filters and
@@ -79,10 +124,14 @@ func (q *Queries) CountArtifacts(ctx context.Context, arg CountArtifactsParams) 
 		arg.Type,
 		arg.Name,
 		arg.RequireSufficient,
-		arg.OwnedOnly,
+		arg.Signing,
 		arg.UserID,
-		arg.KeyNamespaces,
 		arg.IsAdmin,
+		arg.KeyNamespaces,
+		arg.MinSeverity,
+		arg.Running,
+		arg.Namespace,
+		arg.OwnedOnly,
 	)
 	var column_1 int64
 	err := row.Scan(&column_1)
@@ -531,6 +580,64 @@ func (q *Queries) ListArtifactNamespaceIDs(ctx context.Context, artifactID pgtyp
 	return items, nil
 }
 
+const listArtifactRunningClusters = `-- name: ListArtifactRunningClusters :many
+SELECT DISTINCT m.artifact_id, c.name AS cluster_name
+FROM cluster_workload w
+JOIN cluster c ON c.id = w.cluster_id
+JOIN LATERAL (
+    SELECT s2.artifact_id
+    FROM sbom s2
+    WHERE w.image_digest IS NOT NULL
+      AND (s2.digest = w.image_digest OR s2.index_digest = w.image_digest)
+      AND s2.namespace_id IN (SELECT cluster_sbom_namespace_ids(c.namespace_id))
+    ORDER BY (s2.namespace_id = c.namespace_id) DESC, (s2.digest = w.image_digest) DESC, s2.created_at DESC
+    LIMIT 1
+) m ON true
+WHERE m.artifact_id = ANY($1::uuid[])
+  AND c.namespace_id IN (SELECT visible_namespace_ids($2::uuid, $3::boolean, $4::uuid[]))
+ORDER BY m.artifact_id, c.name
+`
+
+type ListArtifactRunningClustersParams struct {
+	ArtifactIds   []pgtype.UUID `json:"artifact_ids"`
+	UserID        pgtype.UUID   `json:"user_id"`
+	IsAdmin       pgtype.Bool   `json:"is_admin"`
+	KeyNamespaces []pgtype.UUID `json:"key_namespaces"`
+}
+
+type ListArtifactRunningClustersRow struct {
+	ArtifactID  pgtype.UUID `json:"artifact_id"`
+	ClusterName string      `json:"cluster_name"`
+}
+
+// The clusters each listed artifact is running in, for the row's "running in".
+// Run for one page of artifacts at a time, like ListArtifactCriticalHistory,
+// rather than joined into ListArtifacts. Same match as the `running` filter.
+func (q *Queries) ListArtifactRunningClusters(ctx context.Context, arg ListArtifactRunningClustersParams) ([]ListArtifactRunningClustersRow, error) {
+	rows, err := q.db.Query(ctx, listArtifactRunningClusters,
+		arg.ArtifactIds,
+		arg.UserID,
+		arg.IsAdmin,
+		arg.KeyNamespaces,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListArtifactRunningClustersRow{}
+	for rows.Next() {
+		var i ListArtifactRunningClustersRow
+		if err := rows.Scan(&i.ArtifactID, &i.ClusterName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listArtifactVersions = `-- name: ListArtifactVersions :many
 WITH sboms_meta AS (
     SELECT
@@ -720,33 +827,9 @@ const listArtifacts = `-- name: ListArtifacts :many
 SELECT a.id, a.type, a.name, a.group_name, a.purl, a.cpe, a.created_at, a.entry_number,
        COUNT(s.id) AS sbom_count,
        COUNT(s.id) FILTER (WHERE s.enrichment_sufficient) AS sufficient_sbom_count,
-       (SELECT CASE
-           WHEN EXISTS (
-               SELECT 1 FROM enrichment pe JOIN sbom sx ON sx.id = pe.sbom_id
-               WHERE sx.artifact_id = a.id AND pe.enricher_name = 'provenance'
-                 AND sx.namespace_id IN (SELECT visible_namespace_ids($1::uuid, $2::boolean, $3::uuid[]))
-                 AND pe.status = 'success' AND signing_status(pe.data) = 'artifact_missing'
-           ) THEN 'artifact_missing'
-           WHEN EXISTS (
-               SELECT 1 FROM enrichment pe JOIN sbom sx ON sx.id = pe.sbom_id
-               WHERE sx.artifact_id = a.id AND pe.enricher_name = 'provenance'
-                 AND sx.namespace_id IN (SELECT visible_namespace_ids($1::uuid, $2::boolean, $3::uuid[]))
-                 AND pe.status = 'success' AND signing_status(pe.data) = 'verification_failed'
-           ) THEN 'verification_failed'
-           WHEN EXISTS (
-               SELECT 1 FROM enrichment pe JOIN sbom sx ON sx.id = pe.sbom_id
-               WHERE sx.artifact_id = a.id AND pe.enricher_name = 'provenance'
-                 AND sx.namespace_id IN (SELECT visible_namespace_ids($1::uuid, $2::boolean, $3::uuid[]))
-                 AND pe.status = 'success' AND signing_status(pe.data) = 'signed'
-           ) THEN 'signed'
-           WHEN EXISTS (
-               SELECT 1 FROM enrichment pe JOIN sbom sx ON sx.id = pe.sbom_id
-               WHERE sx.artifact_id = a.id AND pe.enricher_name = 'provenance'
-                 AND sx.namespace_id IN (SELECT visible_namespace_ids($1::uuid, $2::boolean, $3::uuid[]))
-                 AND pe.status = 'success' AND signing_status(pe.data) = 'verified'
-           ) THEN 'verified'
-           ELSE 'unsigned'
-       END)::text AS signing_status,
+       -- Newest SBOM the viewer can see; NULL when they can see none.
+       MAX(s.created_at)::timestamptz AS last_ingested_at,
+       artifact_signing_status(a.id, $1::uuid, $2::boolean, $3::uuid[])::text AS signing_status,
        -- Severity counts for this artifact's latest *version*. They come from
        -- sbom_vuln_rollup rather than an aggregate over component: that shape
        -- measured ~53s against a 30s timeout, which is why the rollups exist.
@@ -803,7 +886,48 @@ WHERE ($4::text IS NULL OR a.type = $4)
   -- would additionally admit every public artifact and every artifact with no
   -- namespace link at all, which is exactly what this collection must exclude
   -- (see ListNamespaces).
-  AND CASE WHEN COALESCE($7::boolean, false)
+  AND ($7::text IS NULL
+       OR artifact_signing_status(a.id, $1::uuid, $2::boolean, $3::uuid[]) = $7::text)
+  -- At least one finding at or above the severity, on the SBOM the list counts
+  -- from. A zero total is unknown, not clean (ADR-044), so it never matches.
+  AND ($8::text IS NULL
+       OR EXISTS (
+           SELECT 1 FROM sbom_vuln_rollup r
+           WHERE r.sbom_id = artifact_headline_sbom(a.id, $1::uuid, $2::boolean)
+             AND CASE $8::text
+                   WHEN 'critical' THEN r.critical > 0
+                   WHEN 'high'     THEN r.critical + r.high > 0
+                   WHEN 'medium'   THEN r.critical + r.high + r.medium > 0
+                   WHEN 'low'      THEN r.critical + r.high + r.medium + r.low > 0
+                 END))
+  -- Running: a visible workload resolves to one of the artifact's SBOMs by the
+  -- same two-tier digest match as ListWorkloadsForArtifact. An uncorrelated IN
+  -- so the workloads are scanned once, not once per artifact.
+  AND (NOT COALESCE($9::boolean, false)
+       OR a.id IN (
+        SELECT m.artifact_id
+        FROM cluster_workload w
+        JOIN cluster c ON c.id = w.cluster_id
+        JOIN LATERAL (
+            SELECT s2.artifact_id
+            FROM sbom s2
+            WHERE w.image_digest IS NOT NULL
+              AND (s2.digest = w.image_digest OR s2.index_digest = w.image_digest)
+              AND s2.namespace_id IN (SELECT cluster_sbom_namespace_ids(c.namespace_id))
+            ORDER BY (s2.namespace_id = c.namespace_id) DESC, (s2.digest = w.image_digest) DESC, s2.created_at DESC
+            LIMIT 1
+        ) m ON true
+        WHERE c.namespace_id IN (SELECT visible_namespace_ids($1::uuid, $2::boolean, $3::uuid[]))))
+  -- Namespace by name, limited to namespaces the viewer can see, so a private
+  -- namespace's name cannot be probed through this filter.
+  AND ($10::text IS NULL
+       OR EXISTS (
+           SELECT 1 FROM artifact_namespace an
+           JOIN namespace n ON n.id = an.namespace_id
+           WHERE an.artifact_id = a.id
+             AND n.name = $10::text
+             AND n.id IN (SELECT visible_namespace_ids($1::uuid, $2::boolean, $3::uuid[]))))
+  AND CASE WHEN COALESCE($11::boolean, false)
            THEN EXISTS (
                SELECT 1 FROM artifact_namespace an
                WHERE an.artifact_id = a.id
@@ -812,21 +936,25 @@ WHERE ($4::text IS NULL OR a.type = $4)
            ELSE artifact_visible(a.id, $1::uuid, $2::boolean, $3::uuid[])
       END
   AND (
-    NOT $8::boolean
-    OR (a.name, a.type, a.id) > ($9::text, $10::text, $11::uuid)
+    NOT $12::boolean
+    OR (a.name, a.type, a.id) > ($13::text, $14::text, $15::uuid)
   )
 GROUP BY a.id, vr.sbom_id, vr.subject_version, vr.architecture,
          vr.critical, vr.high, vr.medium, vr.low, vr.unknown, vr.fixable, vr.total,
          vr.unidentified_js_files, vr.unidentified_js_bytes
 ORDER BY
-    CASE WHEN $12::boolean THEN COALESCE(vr.total, 0) = 0 END,
-    CASE WHEN $12::boolean THEN COALESCE(vr.critical, 0) * $13::int END DESC,
-    CASE WHEN $12::boolean THEN COALESCE(vr.high,     0) * $13::int END DESC,
-    CASE WHEN $12::boolean THEN COALESCE(vr.medium,   0) * $13::int END DESC,
-    CASE WHEN $12::boolean THEN COALESCE(vr.low,      0) * $13::int END DESC,
-    CASE WHEN $12::boolean THEN COALESCE(vr.unknown,  0) * $13::int END DESC,
+    CASE WHEN $16::text = 'severity' THEN COALESCE(vr.total, 0) = 0 END,
+    CASE WHEN $16::text = 'severity' THEN COALESCE(vr.critical, 0) * $17::int END DESC,
+    CASE WHEN $16::text = 'severity' THEN COALESCE(vr.high,     0) * $17::int END DESC,
+    CASE WHEN $16::text = 'severity' THEN COALESCE(vr.medium,   0) * $17::int END DESC,
+    CASE WHEN $16::text = 'severity' THEN COALESCE(vr.low,      0) * $17::int END DESC,
+    CASE WHEN $16::text = 'severity' THEN COALESCE(vr.unknown,  0) * $17::int END DESC,
+    -- An artifact the viewer can see no SBOM of has no ingest time; NULLS LAST
+    -- keeps it at the bottom in both directions.
+    CASE WHEN $16::text = 'ingested' THEN EXTRACT(EPOCH FROM MAX(s.created_at)) * $17::int END DESC NULLS LAST,
+    CASE WHEN $16::text = 'sboms' THEN COUNT(s.id) * $17::int END DESC,
     a.name, a.type, a.id
-LIMIT $15 OFFSET $14
+LIMIT $19 OFFSET $18
 `
 
 type ListArtifactsParams struct {
@@ -836,12 +964,16 @@ type ListArtifactsParams struct {
 	Type              pgtype.Text   `json:"type"`
 	Name              pgtype.Text   `json:"name"`
 	RequireSufficient pgtype.Bool   `json:"require_sufficient"`
+	Signing           pgtype.Text   `json:"signing"`
+	MinSeverity       pgtype.Text   `json:"min_severity"`
+	Running           pgtype.Bool   `json:"running"`
+	Namespace         pgtype.Text   `json:"namespace"`
 	OwnedOnly         pgtype.Bool   `json:"owned_only"`
 	HasCursor         pgtype.Bool   `json:"has_cursor"`
 	CursorName        pgtype.Text   `json:"cursor_name"`
 	CursorType        pgtype.Text   `json:"cursor_type"`
 	CursorID          pgtype.UUID   `json:"cursor_id"`
-	SortSeverity      bool          `json:"sort_severity"`
+	SortKey           string        `json:"sort_key"`
 	SortDir           int32         `json:"sort_dir"`
 	RowOffset         int32         `json:"row_offset"`
 	RowLimit          int32         `json:"row_limit"`
@@ -858,6 +990,7 @@ type ListArtifactsRow struct {
 	EntryNumber         int64              `json:"entry_number"`
 	SbomCount           int64              `json:"sbom_count"`
 	SufficientSbomCount int64              `json:"sufficient_sbom_count"`
+	LastIngestedAt      pgtype.Timestamptz `json:"last_ingested_at"`
 	SigningStatus       string             `json:"signing_status"`
 	VulnCritical        int64              `json:"vuln_critical"`
 	VulnHigh            int64              `json:"vuln_high"`
@@ -874,9 +1007,10 @@ type ListArtifactsRow struct {
 }
 
 // Same worst-case-first rollup precedence as GetArtifact above — see that
-// query's comment. The two ladders are duplicated rather than shared, so a
-// change to one that is not made to the other is how they drift; both are
-// asserted together in TestArtifactRollupSigningStatus_FailureBeatsVerified.
+// query's comment. GetArtifact inlines the ladder; this query calls
+// artifact_signing_status() so the signing filter and the column share one
+// copy. Both are asserted together in
+// TestArtifactRollupSigningStatus_FailureBeatsVerified.
 // An artifact is visible when any namespace it appears in is, so it can carry
 // SBOMs from a namespace the viewer cannot see. Every SBOM read below is
 // filtered to the viewer's namespaces: counting or picking one of the others
@@ -904,9 +1038,10 @@ type ListArtifactsRow struct {
 //
 // Counts are compared rank by rank rather than as one total so a single
 // critical outranks a hundred lows.
-// Offset is 0 on the keyset path; it only moves under the severity sort, where
+// Offset is 0 on the keyset path; it moves under every non-default sort, where
 // ADR-043 rule (1) rules a keyset cursor out — the ORDER BY columns are a
-// rollup that a refresh pass rewrites under the reader's feet.
+// rollup or an aggregate that a refresh or an ingest rewrites under the
+// reader's feet.
 func (q *Queries) ListArtifacts(ctx context.Context, arg ListArtifactsParams) ([]ListArtifactsRow, error) {
 	rows, err := q.db.Query(ctx, listArtifacts,
 		arg.UserID,
@@ -915,12 +1050,16 @@ func (q *Queries) ListArtifacts(ctx context.Context, arg ListArtifactsParams) ([
 		arg.Type,
 		arg.Name,
 		arg.RequireSufficient,
+		arg.Signing,
+		arg.MinSeverity,
+		arg.Running,
+		arg.Namespace,
 		arg.OwnedOnly,
 		arg.HasCursor,
 		arg.CursorName,
 		arg.CursorType,
 		arg.CursorID,
-		arg.SortSeverity,
+		arg.SortKey,
 		arg.SortDir,
 		arg.RowOffset,
 		arg.RowLimit,
@@ -943,6 +1082,7 @@ func (q *Queries) ListArtifacts(ctx context.Context, arg ListArtifactsParams) ([
 			&i.EntryNumber,
 			&i.SbomCount,
 			&i.SufficientSbomCount,
+			&i.LastIngestedAt,
 			&i.SigningStatus,
 			&i.VulnCritical,
 			&i.VulnHigh,
