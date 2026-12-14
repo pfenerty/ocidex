@@ -93,3 +93,48 @@
 .artifact-slot.seen-only .artifact-slot-name {
     color: var(--color-text-muted);
 }
+
+/* The posture row: swatch-and-label chips that filter the list. A chip is a
+   toggle; the swatch is decoration, the label and aria-pressed carry meaning. */
+.fleet-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.fleet-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.75rem 0.3rem 0.5rem;
+    border: 1px solid var(--color-border-hover);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+
+.fleet-chip::before {
+    content: "";
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 2px;
+    background: var(--color-text-dim);
+}
+
+.fleet-chip[data-tone="critical"]::before { background: var(--color-severity-critical); }
+.fleet-chip[data-tone="high"]::before { background: var(--color-severity-high); }
+.fleet-chip[data-tone="track"]::before { background: var(--color-track); }
+
+.fleet-chip:hover {
+    color: var(--color-text);
+    border-color: var(--color-text-dim);
+}
+
+.fleet-chip[aria-pressed="true"] {
+    color: var(--color-text);
+    border-color: var(--color-secondary);
+    background: var(--color-surface-hover);
+}

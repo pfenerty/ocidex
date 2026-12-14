@@ -1,4 +1,4 @@
-import { createMemo, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import { Sprite } from "~/components/Sprite";
 import { ArtifactGrid } from "~/components/ArtifactGrid";
 import { A, useSearchParams } from "@solidjs/router";
@@ -45,6 +45,22 @@ const FILTERS: ToolbarField[] = [
         label: "Artifact type",
     },
 ];
+
+/** Severity floors the list API accepts for `minSeverity`. */
+const SEVERITY_CHIPS = [{ id: "critical" }, { id: "high" }, { id: "medium" }] as const;
+
+/**
+ * The posture row above the filters: one-tap views of the list the API can
+ * filter exactly (server-side, so the count is the whole catalog and not the
+ * loaded page). Each is a URL param, so a view is a link.
+ */
+const POSTURE_CHIPS = [
+    { param: "minSeverity", value: "critical", label: "Critical findings", tone: "critical" },
+    { param: "minSeverity", value: "high", label: "High or worse", tone: "high" },
+    { param: "signing", value: "verification_failed", label: "Verification failed", tone: "critical" },
+    { param: "signing", value: "unsigned", label: "Unsigned", tone: "none" },
+    { param: "running", value: "1", label: "Running in a cluster", tone: "track" },
+] as const;
 
 /** How a group of artifacts got its heading, which decides how it renders. */
 type GroupKind = "path" | "group" | "type";
@@ -237,6 +253,8 @@ export default function Artifacts() {
     // Table or the numbered grid, kept in the URL so a link opens the same view.
     const view = (): "table" | "grid" => (param("view") === "grid" ? "grid" : "table");
 
+    const minSeverity = () => SEVERITY_CHIPS.find((c) => c.id === param("minSeverity"))?.id;
+
     const query = useArtifactsInfinite(() => ({
         name: param("name"),
         type: param("type"),
@@ -258,6 +276,9 @@ export default function Artifacts() {
         // would only reorder the rows fetched so far.
         sort: sortBy(),
         dir: sortBy() === undefined ? undefined : sortDir(),
+        minSeverity: minSeverity(),
+        signing: param("signing"),
+        running: param("running") === "1",
     }));
 
     const rawArtifacts = () => query.data?.pages.flatMap((p) => p.data ?? []) ?? [];
@@ -326,6 +347,25 @@ export default function Artifacts() {
                 title="Artifacts"
                 subtitle="Software artifacts (container images, libraries, applications) tracked by OCIDex"
             />
+
+            <div class="fleet-chips" role="group" aria-label="Filter by posture">
+                <For each={POSTURE_CHIPS}>
+                    {(chip) => {
+                        const on = () => param(chip.param) === chip.value;
+                        return (
+                            <button
+                                type="button"
+                                class="fleet-chip"
+                                data-tone={chip.tone}
+                                aria-pressed={on()}
+                                onClick={() => setSearchParams({ [chip.param]: on() ? undefined : chip.value })}
+                            >
+                                {chip.label}
+                            </button>
+                        );
+                    }}
+                </For>
+            </div>
 
             <div class="artifacts-toolbar">
                 <Toolbar fields={FILTERS} />
