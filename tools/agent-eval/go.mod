@@ -3,8 +3,8 @@ module github.com/pfenerty/ocidex/tools/agent-eval
 go 1.27.0
 
 require (
-	github.com/anthropics/anthropic-sdk-go/v2 v2.18.0
-	github.com/modelcontextprotocol/go-sdk v1.9.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.25.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 )
 
 require (
@@ -33,5 +33,6 @@ require (
 	golang.org/x/oauth2 v0.35.0 // indirect
 	golang.org/x/sync v0.20.0 // indirect
 	golang.org/x/sys v0.44.0 // indirect
+	golang.org/x/text v0.27.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 )
