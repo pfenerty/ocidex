@@ -59,15 +59,27 @@
       "enabled": false
     },
     {
-      "description": "Group all Go module updates into one PR",
+      "description": "Group all Go module updates into one PR. gomodTidy can raise a module's go directive (grype v0.124 took go.mod to 1.27.3), but Renovate doesn't manage go.work, and a go.work whose go line is below any module's fails every build in the workspace (#342 turned main red). `go work use` raises go.work to match. Needs `go work use` in RENOVATE_ALLOWED_COMMANDS on the renovate-ocidex cronjob in homelab.",
       "matchManagers": ["gomod"],
-      "groupName": "Go dependencies"
+      "groupName": "Go dependencies",
+      "postUpgradeTasks": {
+        "installTools": { "golang": {} },
+        "commands": ["go work use"],
+        "fileFilters": ["go.work", "go.work.sum"],
+        "executionMode": "branch"
+      }
     },
     {
       "description": "No digest updates for Go modules required at a pseudo-version (e.g. github.com/sigstore/protobuf-specs, pulled in by sigstore-go/cosign). Renovate treats a pseudo-version as a digest and would move it to upstream's default-branch HEAD every week (#303), shipping untagged commits nothing here asked for. When a dependency needs a newer commit, gomodTidy brings it in through MVS.",
       "matchManagers": ["gomod"],
       "matchUpdateTypes": ["digest"],
       "enabled": false
+    },
+    {
+      "description": "Hold k8s.io/api, apimachinery and client-go to the minor that sigs.k8s.io/controller-runtime supports. controller-runtime v0.25 is built against k8s 0.37; k8s 0.38 moved to sigs.k8s.io/structured-merge-diff/v7, and controller-runtime's client/fake no longer compiles against it (#342 broke internal/controller's tests). Raise this bound in the same PR that bumps controller-runtime to a release built on the newer k8s minor.",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["k8s.io/api", "k8s.io/apimachinery", "k8s.io/client-go"],
+      "allowedVersions": "<0.38.0"
     },
     {
       "description": "Go dev tools pinned in tools/go.mod (golangci-lint, sqlc, oapi-codegen, controller-gen, go-licenses, govulncheck) get their own PR: a linter or generator bump can turn main red or change generated code, so it shouldn't ride along with app dependency updates. postUpgradeTasks regenerates every codegen-check output, so a generator bump carries its own output instead of failing codegen-check (oapi-codegen v2.8.0 renamed enum constants; controller-gen stamps its version into the CRDs). Needs RENOVATE_ALLOWED_COMMANDS to allow these commands and `make` in the Renovate image.",
