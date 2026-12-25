@@ -33,7 +33,8 @@ func Client(c *http.Client) *http.Client {
 
 // RedactExporter wraps exp so no exported span carries what ADR-0055 T5
 // forbids, whoever created the span and whenever the attribute was set: the
-// query, fragment and userinfo of url.full, and any recorded header.
+// query, fragment and userinfo of url.full, url.query and url.fragment, and
+// any recorded header.
 func RedactExporter(exp sdktrace.SpanExporter) sdktrace.SpanExporter {
 	return redactingExporter{exp}
 }
@@ -90,6 +91,9 @@ func redactAttr(kv attribute.KeyValue) (attribute.KeyValue, bool) {
 		u.RawQuery, u.Fragment, u.User = "", "", nil
 		u.ForceQuery = false
 		return attribute.String(key, u.String()), true
+	case key == "url.query" || key == "url.fragment":
+		// otelhttp v0.73 records the server request's query as its own attribute.
+		return attribute.String(key, "[REDACTED]"), true
 	case strings.HasPrefix(key, "http.request.header.") || strings.HasPrefix(key, "http.response.header."):
 		return attribute.String(key, "[REDACTED]"), true
 	}
