@@ -3,7 +3,7 @@ module github.com/pfenerty/ocidex/tools/agent-eval
 go 1.27.0
 
 require (
-	github.com/anthropics/anthropic-sdk-go/v2 v2.25.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.27.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 )
 
